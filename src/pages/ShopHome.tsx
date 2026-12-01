@@ -1,0 +1,323 @@
+import { useState, useMemo, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Navbar } from '@/components/Navbar';
+import { mockProducts, Product } from '@/lib/mockData';
+import { useCart } from '@/context/CartContext';
+import { JacohLogo } from '@/components/JacohLogo';
+
+const CATEGORIES = ['All', 'Shampoo', 'Conditioner', 'Oils', 'Styling', 'Tools'] as const;
+
+export function ShopHome() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoryParam = searchParams.get('cat');
+  const queryParam = searchParams.get('q') || '';
+
+  const [activeTab, setActiveTab] = useState<string>(categoryParam || 'All');
+  const [addedId, setAddedId] = useState<string | null>(null);
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+
+  const { addToCart } = useCart();
+
+  // Sync category param with activeTab
+  useEffect(() => {
+    if (categoryParam) {
+      setActiveTab(categoryParam);
+    } else {
+      setActiveTab('All');
+    }
+  }, [categoryParam]);
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    if (tab === 'All') {
+      searchParams.delete('cat');
+      setSearchParams(searchParams);
+    } else {
+      setSearchParams({ cat: tab });
+    }
+  };
+
+  const filteredProducts = useMemo(() => {
+    return mockProducts.filter((product) => {
+      const matchCategory = activeTab === 'All' || product.category === activeTab;
+      const matchQuery =
+        !queryParam ||
+        product.name.toLowerCase().includes(queryParam.toLowerCase()) ||
+        product.description.toLowerCase().includes(queryParam.toLowerCase()) ||
+        product.category.toLowerCase().includes(queryParam.toLowerCase());
+      return matchCategory && matchQuery;
+    });
+  }, [activeTab, queryParam]);
+
+  const handleAdd = (product: Product, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const defaultVariant = product.variants.length > 0 ? product.variants[0] : undefined;
+    addToCart(product, defaultVariant, 1);
+    setAddedId(product.id);
+    setTimeout(() => setAddedId(null), 1200);
+  };
+
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newsletterEmail) {
+      setSubscribed(true);
+      setTimeout(() => setSubscribed(false), 3000);
+      setNewsletterEmail('');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] text-[#221C1A] flex flex-col font-sans">
+      <Navbar />
+
+      {/* ─── Hero Section (matching screenshot 1) ─── */}
+      <section className="bg-[#FAF7F2] pt-12 pb-16 px-4 sm:px-6 lg:px-8 border-b border-[#EBE5DF]">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+          
+          {/* Left: Editorial Headline */}
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.25em] text-stone-500 uppercase mb-4">
+              NEW ARRIVALS — AUTUMN 2026
+            </p>
+            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-serif font-bold text-[#221C1A] tracking-tight leading-[1.08]">
+              Hair care that <br />
+              <span className="text-[#B86544] font-serif italic font-normal">earns its place</span> <br />
+              on your shelf.
+            </h1>
+            <p className="mt-6 text-sm sm:text-base text-stone-600 max-w-md font-sans leading-relaxed">
+              Curated formulas with honest ingredients. Nothing extra, nothing missing.
+            </p>
+          </div>
+
+          {/* Right: Large JACOH Emblem & Wordmark (Transparent Background) */}
+          <div className="flex items-center justify-center py-6">
+            <div className="flex flex-col items-center justify-center text-center">
+              <img
+                src="/jacoh-logo.png"
+                alt="JACOH CORP"
+                className="max-h-56 sm:max-h-64 object-contain"
+              />
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* ─── Category Filter Tabs (matching screenshot 2) ─── */}
+      <div className="bg-[#FAF7F2] sticky top-20 z-30 border-b border-[#EBE5DF] px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex space-x-8 overflow-x-auto overflow-y-hidden scrollbar-none">
+            {CATEGORIES.map((tab) => {
+              const isActive = activeTab === tab;
+              return (
+                <button
+                  key={tab}
+                  onClick={() => handleTabChange(tab)}
+                  className={`text-sm py-3.5 border-b-2 transition-all whitespace-nowrap -mb-[1px] ${
+                    isActive
+                      ? 'text-[#221C1A] font-semibold border-[#B86544]'
+                      : 'text-stone-500 hover:text-stone-800 font-medium border-transparent'
+                  }`}
+                >
+                  {tab}
+                </button>
+              );
+            })}
+          </div>
+
+          {queryParam && (
+            <div className="flex items-center gap-2 text-xs text-stone-500 py-2">
+              <span>Search: "{queryParam}"</span>
+              <button
+                onClick={() => {
+                  searchParams.delete('q');
+                  setSearchParams(searchParams);
+                }}
+                className="text-stone-400 hover:text-stone-700"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ─── Product Cards Grid (matching screenshots 2, 3, 4) ─── */}
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+        {filteredProducts.length === 0 ? (
+          <div className="text-center py-24 bg-white rounded-2xl border border-[#EBE5DF] p-8">
+            <p className="text-4xl">🔍</p>
+            <h3 className="mt-3 text-lg font-bold text-[#221C1A]">No items found</h3>
+            <p className="text-xs text-stone-500 mt-1">Try viewing all categories or resetting search</p>
+            <button
+              onClick={() => handleTabChange('All')}
+              className="mt-4 px-4 py-2 bg-[#B86544] text-white text-xs font-semibold rounded-lg"
+            >
+              Reset to All Products
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {filteredProducts.map((product) => {
+              return (
+                <div
+                  key={product.id}
+                  className="group bg-white rounded-xl border border-[#EBE5DF] p-4 flex flex-col justify-between hover:shadow-md transition-all duration-200"
+                >
+                  <Link to={`/product/${product.id}`} className="block">
+                    {/* Clean white photo canvas */}
+                    <div className="relative aspect-square w-full rounded-lg bg-white overflow-hidden flex items-center justify-center p-2">
+                      <img
+                        src={product.images[0]}
+                        alt={product.name}
+                        className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
+                        loading="lazy"
+                      />
+                    </div>
+
+                    {/* Metadata */}
+                    <div className="mt-4">
+                      <p className="text-[10px] font-bold tracking-widest text-stone-400 uppercase">
+                        {product.category}
+                      </p>
+                      <h3 className="text-sm font-bold text-[#1C1917] mt-1 line-clamp-1 group-hover:text-[#B86544] transition-colors">
+                        {product.name}
+                      </h3>
+                      <p className="text-xs text-stone-400 mt-0.5">
+                        {product.weight}
+                      </p>
+                    </div>
+                  </Link>
+
+                  {/* Price & Add Button */}
+                  <div className="mt-4 pt-3 flex items-center justify-between border-t border-stone-100">
+                    <div className="text-xs text-stone-500">
+                      {product.hasVariants && <span>From </span>}
+                      <span className="text-sm font-bold text-[#1C1917]">
+                        ₱{product.price.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={(e) => handleAdd(product, e)}
+                      className={`border border-[#C88A75] text-[#A25034] hover:bg-[#FAF2EF] active:scale-95 rounded-lg px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-all ${
+                        addedId === product.id ? 'bg-[#FAF2EF] text-emerald-700 border-emerald-400' : ''
+                      }`}
+                    >
+                      {addedId === product.id ? (
+                        <>✓ Added</>
+                      ) : (
+                        <>
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                          </svg>
+                          Add
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      {/* ─── Footer (matching screenshot 4) ─── */}
+      <footer className="mt-auto bg-[#1F1816] text-[#E8DFD8] border-t border-stone-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
+            
+            {/* Col 1: Brand & Tagline */}
+            <div className="space-y-4">
+              <JacohLogo size={32} textColor="text-white" showSubtitle={true} />
+              <p className="text-xs text-stone-400 pt-1">
+                Independent beauty. Est. 2019.
+              </p>
+            </div>
+
+            {/* Col 2: SHOP links */}
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-widest text-stone-400 mb-4">
+                SHOP
+              </h4>
+              <ul className="space-y-2.5 text-xs text-stone-300">
+                {CATEGORIES.slice(1).map((c) => (
+                  <li key={c}>
+                    <button
+                      onClick={() => handleTabChange(c)}
+                      className="hover:text-white transition-colors"
+                    >
+                      {c}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Col 3: INFO links */}
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-widest text-stone-400 mb-4">
+                INFO
+              </h4>
+              <ul className="space-y-2.5 text-xs text-stone-300">
+                <li><a href="#" className="hover:text-white transition-colors">About</a></li>
+                <li><a href="#" className="hover:text-white transition-colors">Ingredients</a></li>
+                <li><a href="#" className="hover:text-white transition-colors">Shipping</a></li>
+                <li><a href="#" className="hover:text-white transition-colors">Returns</a></li>
+                <li><a href="#" className="hover:text-white transition-colors">Contact</a></li>
+              </ul>
+            </div>
+
+            {/* Col 4: STAY IN TOUCH newsletter */}
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-widest text-stone-400 mb-4">
+                STAY IN TOUCH
+              </h4>
+              <form onSubmit={handleNewsletterSubmit} className="space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    placeholder="your@email.com"
+                    className="flex-1 px-3 py-2 bg-[#2D2422] border border-stone-700 rounded-lg text-xs text-white placeholder-stone-500 focus:outline-none focus:border-[#B86544]"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    Subscribe
+                  </button>
+                </div>
+                {subscribed ? (
+                  <p className="text-[11px] text-emerald-400">Thank you for subscribing!</p>
+                ) : (
+                  <p className="text-[11px] text-stone-500">
+                    No spam. Unsubscribe anytime.
+                  </p>
+                )}
+              </form>
+            </div>
+
+          </div>
+
+          {/* Bottom Copyright Bar */}
+          <div className="mt-14 pt-8 border-t border-stone-800/80 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500">
+            <p>© 2026 Strand &amp; Co., a JACOH Corp company. All rights reserved.</p>
+            <div className="flex gap-4 mt-2 sm:mt-0">
+              <a href="#" className="hover:text-stone-300">Privacy</a>
+              <span>·</span>
+              <a href="#" className="hover:text-stone-300">Terms</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default ShopHome;
