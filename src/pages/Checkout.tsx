@@ -198,8 +198,15 @@ export function Checkout() {
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={4}
                     value={formData.postalCode}
-                    onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        postalCode: e.target.value.replace(/\D/g, '').slice(0, 4),
+                      })
+                    }
                     className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs focus:outline-none focus:ring-1 focus:ring-[#B86544]"
                     placeholder="1000"
                   />
