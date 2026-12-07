@@ -42,28 +42,30 @@ export function Navbar() {
           </Link>
 
           {/* Center: Navigation Links */}
-          <nav className="hidden md:flex items-center space-x-7">
-            {NAV_CATEGORIES.map((item) => {
-              const isActive =
-                item.path === '/shop'
-                  ? location.pathname === '/' || location.pathname === '/shop' && !location.search
-                  : location.search.includes(`cat=${item.label}`);
+          {location.pathname !== '/login' && (
+            <nav className="hidden md:flex items-center space-x-7">
+              {NAV_CATEGORIES.map((item) => {
+                const isActive =
+                  item.path === '/shop'
+                    ? location.pathname === '/' || location.pathname === '/shop' && !location.search
+                    : location.search.includes(`cat=${item.label}`);
 
-              return (
-                <Link
-                  key={item.label}
-                  to={item.path}
-                  className={`text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'text-[#B86544] font-semibold'
-                      : 'text-[#221C1A]/80 hover:text-[#B86544]'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.path}
+                    className={`text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'text-[#B86544] font-semibold'
+                        : 'text-[#221C1A]/80 hover:text-[#B86544]'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
 
           {/* Right: Actions (Search, Cart Bag, Account Profile) */}
           <div className="flex items-center space-x-4">
