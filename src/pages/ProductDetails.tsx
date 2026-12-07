@@ -118,6 +118,16 @@ export function ProductDetails() {
                   <p className="text-sm text-stone-600 leading-relaxed">
                     {product.description}
                   </p>
+                  {product.ingredients && (
+                    <div className="mt-4">
+                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                        {product.category === 'Tools' ? 'Materials' : 'Ingredients'}
+                      </h4>
+                      <p className="text-xs text-stone-500 leading-relaxed">
+                        {product.ingredients}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Variants pills */}
