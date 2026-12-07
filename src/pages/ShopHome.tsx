@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
-import { mockProducts, Product } from '@/lib/mockData';
+import { mockProducts, Product, ProductVariant } from '@/lib/mockData';
 import { useCart } from '@/context/CartContext';
 import { JacohLogo } from '@/components/JacohLogo';
 
@@ -14,6 +14,8 @@ export function ShopHome() {
 
   const [activeTab, setActiveTab] = useState<string>(categoryParam || 'All');
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [variantModalProduct, setVariantModalProduct] = useState<Product | null>(null);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -53,9 +55,22 @@ export function ShopHome() {
   const handleAdd = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const defaultVariant = product.variants.length > 0 ? product.variants[0] : undefined;
-    addToCart(product, defaultVariant, 1);
+    if (product.variants.length > 0) {
+      setVariantModalProduct(product);
+      setSelectedVariant(product.variants[0]);
+      return;
+    }
+    addToCart(product, undefined, 1);
     setAddedId(product.id);
+    setTimeout(() => setAddedId(null), 1200);
+  };
+
+  const handleConfirmVariantAdd = () => {
+    if (!variantModalProduct || !selectedVariant) return;
+    addToCart(variantModalProduct, selectedVariant, 1);
+    setAddedId(variantModalProduct.id);
+    setVariantModalProduct(null);
+    setSelectedVariant(null);
     setTimeout(() => setAddedId(null), 1200);
   };
 
@@ -316,6 +331,79 @@ export function ShopHome() {
           </div>
         </div>
       </footer>
+
+      {/* ─── Size / Variant Picker Popup ─── */}
+      {variantModalProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[1px] p-4"
+          onClick={() => setVariantModalProduct(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-sm p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#B86544]">
+                  Select Size
+                </p>
+                <h3 className="text-base font-serif font-bold text-[#1C1917] mt-0.5">
+                  {variantModalProduct.name}
+                </h3>
+              </div>
+              <button
+                onClick={() => setVariantModalProduct(null)}
+                className="text-stone-400 hover:text-stone-600 text-lg leading-none px-1"
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {variantModalProduct.variants.map((variant) => {
+                const isSelected = selectedVariant?.id === variant.id;
+                return (
+                  <button
+                    key={variant.id}
+                    type="button"
+                    disabled={variant.stock <= 0}
+                    onClick={() => setSelectedVariant(variant)}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      isSelected
+                        ? 'border-[#B86544] bg-[#FAF2EF] ring-1 ring-[#B86544]'
+                        : 'border-stone-200 hover:border-stone-300 bg-white'
+                    } ${variant.stock <= 0 ? 'opacity-40 cursor-not-allowed' : ''}`}
+                  >
+                    <div className="text-sm font-bold text-[#1C1917]">{variant.label}</div>
+                    <div className="text-xs font-medium text-[#A25034] mt-0.5">
+                      ₱{variant.price.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setVariantModalProduct(null)}
+                className="flex-1 py-2.5 px-4 rounded-xl border border-stone-200 text-xs font-semibold text-stone-600 hover:bg-stone-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!selectedVariant || selectedVariant.stock <= 0}
+                onClick={handleConfirmVariantAdd}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold transition-colors disabled:opacity-50"
+              >
+                Add to Cart
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
