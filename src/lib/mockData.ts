@@ -272,7 +272,7 @@ export const mockProducts: Product[] = [
     stock: 60,
     hasVariants: false,
     images: [
-      'https://images.unsplash.com/photo-1590159763121-7c9ff3149e0a?auto=format&fit=crop&w=600&q=80',
+      '/products/wide-tooth-wooden-comb.webp',
     ],
     variants: [],
   },
@@ -287,7 +287,7 @@ export const mockProducts: Product[] = [
     stock: 28,
     hasVariants: false,
     images: [
-      'https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=600&q=80',
+      '/products/boar-bristle-brush.jpg',
     ],
     variants: [],
   },
