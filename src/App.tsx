@@ -10,6 +10,7 @@ import { ScrollToTop } from '@/components/ScrollToTop';
 import { UserLogin } from '@/pages/UserLogin';
 import { UserRegister } from '@/pages/UserRegister';
 import { ShopHome } from '@/pages/ShopHome';
+import { LandingPage } from '@/pages/LandingPage';
 import { ProductDetails } from '@/pages/ProductDetails';
 import { Cart } from '@/pages/Cart';
 import { Checkout } from '@/pages/Checkout';
@@ -59,7 +60,7 @@ export default function App() {
           <CartProvider>
             <Routes>
               {/* ── Customer storefront ── */}
-              <Route path="/" element={<ShopHome />} />
+              <Route path="/" element={<LandingPage />} />
               <Route path="/shop" element={<ShopHome />} />
               <Route path="/login" element={<UserLogin />} />
               <Route path="/register" element={<UserRegister />} />
