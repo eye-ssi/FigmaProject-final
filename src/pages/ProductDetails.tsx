@@ -206,7 +206,7 @@ export function ProductDetails() {
                   disabled={currentStock <= 0}
                   className="flex-1 py-3.5 px-6 rounded-xl font-bold text-xs bg-[#B86544] hover:bg-[#a05537] text-white transition-all shadow-sm"
                 >
-                  Buy Now with GCash
+                  Buy
                 </button>
               </div>
 
