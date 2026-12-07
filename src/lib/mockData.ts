@@ -349,7 +349,7 @@ export const mockProducts: Product[] = [
     stock: 55,
     hasVariants: false,
     images: [
-      '/products/castor-jojoba-oil.jpg',
+      '/products/silicone-scalp-massager.jpg',
     ],
     variants: [],
   },
