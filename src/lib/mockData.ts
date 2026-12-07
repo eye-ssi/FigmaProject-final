@@ -182,7 +182,7 @@ export const mockProducts: Product[] = [
     stock: 50,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1608248597359-2e11899a224a?auto=format&fit=crop&w=600&q=80',
+      '/products/castor-jojoba-oil.jpg',
     ],
     variants: [
       { id: 'v1', label: '100ml', price: 299, stock: 30 },
@@ -200,7 +200,7 @@ export const mockProducts: Product[] = [
     stock: 45,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop&w=600&q=80',
+      '/products/rosemary-growth-oil.jpg',
     ],
     variants: [
       { id: 'v1', label: '50ml', price: 249, stock: 25 },
@@ -218,7 +218,7 @@ export const mockProducts: Product[] = [
     stock: 22,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?auto=format&fit=crop&w=600&q=80',
+      '/products/sea-salt-spray.webp',
     ],
     variants: [
       { id: 'v1', label: '150ml', price: 349, stock: 22 },
@@ -237,7 +237,7 @@ export const mockProducts: Product[] = [
     stock: 33,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=600&q=80',
+      '/products/matte-styling-clay.jpg',
     ],
     variants: [
       { id: 'v1', label: '75g', price: 299, stock: 20 },
@@ -255,7 +255,7 @@ export const mockProducts: Product[] = [
     stock: 19,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1526947425960-945c6e72858f?auto=format&fit=crop&w=600&q=80',
+      '/products/curl-defining-cream.jpg',
     ],
     variants: [
       { id: 'v1', label: '200ml', price: 899, stock: 19 },
@@ -349,7 +349,7 @@ export const mockProducts: Product[] = [
     stock: 55,
     hasVariants: false,
     images: [
-      'https://images.unsplash.com/photo-1608248597359-2e11899a224a?auto=format&fit=crop&w=600&q=80',
+      '/products/castor-jojoba-oil.jpg',
     ],
     variants: [],
   },
