@@ -551,7 +551,7 @@ export const mockProducts: Product[] = [
     stock: 25,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=600&q=80',
+      '/products/olaplex-no-3.webp',
     ],
     variants: [
       { id: 'v1', label: '100ml', price: 1650, stock: 15 },
@@ -569,7 +569,7 @@ export const mockProducts: Product[] = [
     stock: 30,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1608248597359-2e11899a224a?auto=format&fit=crop&w=600&q=80',
+      '/products/moroccanoil-treatment.jpg',
     ],
     variants: [
       { id: 'v1', label: '50ml', price: 1250, stock: 18 },
@@ -587,7 +587,7 @@ export const mockProducts: Product[] = [
     stock: 28,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1585232351009-aa87416fca90?auto=format&fit=crop&w=600&q=80',
+      '/products/olaplex-no-4.webp',
     ],
     variants: [
       { id: 'v1', label: '250ml', price: 1650, stock: 28 },
@@ -604,7 +604,7 @@ export const mockProducts: Product[] = [
     stock: 22,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?auto=format&fit=crop&w=600&q=80',
+      '/products/color-wow-dream-coat.webp',
     ],
     variants: [
       { id: 'v1', label: '200ml', price: 1550, stock: 22 },
@@ -621,7 +621,7 @@ export const mockProducts: Product[] = [
     stock: 35,
     hasVariants: false,
     images: [
-      'https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=600&q=80',
+      '/products/tangle-teezer-detangler.jpg',
     ],
     variants: [],
   },
