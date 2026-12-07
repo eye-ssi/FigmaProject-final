@@ -148,9 +148,19 @@ export default function UserRegister() {
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                maxLength={11}
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="0917-XXX-XXXX"
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
+                  setForm({ ...form, phone: digits });
+                  if (digits.length >= 2 && !digits.startsWith("09")) {
+                    setErrors((prev) => ({ ...prev, phone: "Phone number must start with 09" }));
+                  } else if (errors.phone) {
+                    setErrors((prev) => ({ ...prev, phone: undefined }));
+                  }
+                }}
+                placeholder="09123456789"
                 className={`w-full px-3.5 py-2 rounded-xl border text-xs focus:outline-none focus:ring-1 focus:ring-[#B86544] ${
                   errors.phone ? "border-red-500 bg-red-50" : "border-[#EBE5DF]"
                 }`}
