@@ -1,0 +1,71 @@
+export const PH_LOCATIONS: Record<string, Record<string, string[]>> = {
+  'Metro Manila': {
+    'Makati': ['Bel-Air', 'Poblacion', 'San Lorenzo', 'Urdaneta', 'Valenzuela', 'Guadalupe Nuevo'],
+    'Taguig': ['Fort Bonifacio', 'BGC', 'Pinagsama', 'Ususan', 'Western Bicutan', 'Signal Village'],
+    'Quezon City': ['Diliman', 'Katipunan', 'Cubao', 'Kamuning', 'Commonwealth', 'Novaliches'],
+    'Manila': ['Ermita', 'Malate', 'Intramuros', 'Binondo', 'Sampaloc', 'Tondo'],
+    'Pasig': ['Ortigas', 'Kapitolyo', 'Ugong', 'Rosario', 'Manggahan', 'San Antonio'],
+    'Mandaluyong': ['Wack-Wack', 'Highway Hills', 'Plainview', 'Barangka', 'Addition Hills'],
+    'Parañaque': ['BF Homes', 'San Antonio', 'Sucat', 'Baclaran', 'Don Bosco'],
+    'Las Piñas': ['Almanza Uno', 'Pamplona', 'Talon Uno', 'BF International'],
+    'Muntinlupa': ['Alabang', 'Ayala Alabang', 'Poblacion', 'Putatan', 'Tunasan'],
+    'Pasay': ['Malibay', 'San Isidro', 'Baclaran', 'Villamor'],
+    'Marikina': ['Concepcion Uno', 'San Roque', 'Sto. Niño', 'Marikina Heights'],
+    'San Juan': ['Greenhills', 'Little Baguio', 'Salapan', 'West Crame'],
+  },
+  'Cavite': {
+    'Bacoor': ['Molino I', 'Molino II', 'Molino III', 'Niog', 'Talaba', 'Zapote'],
+    'Imus': ['Alapan', 'Anabu', 'Bayan Luma', 'Bucandala', 'Tanzang Luma'],
+    'Dasmariñas': ['Burol', 'Langkaan', 'Paliparan', 'Salitran', 'Salawag'],
+    'Tagaytay': ['Kaybagal South', 'Maharlika East', 'Maitim 2nd East', 'Silang Junction'],
+    'General Trias': ['Bacao', 'Manggahan', 'San Francisco', 'Santiago'],
+  },
+  'Laguna': {
+    'Santa Rosa': ['Balibago', 'Don Jose', 'Macabling', 'Tagapo', 'Pulong Santa Cruz'],
+    'Calamba': ['Canlubang', 'Halang', 'Pansol', 'Real', 'Turbina'],
+    'Biñan': ['Canlalay', 'Langkiwa', 'Platero', 'San Antonio', 'Sto. Tomas'],
+    'San Pedro': ['Chrysanthemum', 'Landayan', 'Pacita I', 'Pacita II', 'Nueva'],
+    'Los Baños': ['Anos', 'Batong Malake', 'Bayog', 'Mayondon', 'Timugan'],
+  },
+  'Rizal': {
+    'Antipolo': ['Cupang', 'Dalig', 'Dela Paz', 'Mambugan', 'Mayamot', 'San Roque'],
+    'Cainta': ['San Andres', 'San Isidro', 'San Juan', 'Sta. Rosa', 'Sto. Domingo'],
+    'Taytay': ['Dolores', 'Muzon', 'San Isidro', 'San Juan', 'Sta. Ana'],
+    'Binangonan': ['Batingan', 'Calumpang', 'Darangan', 'Pantok', 'Tayuman'],
+  },
+  'Bulacan': {
+    'Malolos': ['Anilao', 'Atlag', 'Bulihan', 'Dakila', 'Guinhawa', 'Mojon'],
+    'Meycauayan': ['Bancal', 'Banga', 'Calvario', 'Malhacan', 'Saluysoy'],
+    'San Jose del Monte': ['Graceville', 'Gumaoc', 'Kaypian', 'Muzon', 'Tungkong Mangga'],
+    'Marilao': ['Abangan Norte', 'Abangan Sur', 'Ibayo', 'Loma de Gato', 'Saog'],
+  },
+  'Pampanga': {
+    'Angeles City': ['Balibago', 'Cutcut', 'Malabanias', 'Pampang', 'Pulung Maragul'],
+    'San Fernando': ['Dolores', 'Del Rosario', 'Sindalan', 'San Agustin', 'Telabastagan'],
+    'Mabalacat': ['Dau', 'Dolores', 'Mabiga', 'Tabun'],
+  },
+  'Batangas': {
+    'Batangas City': ['Alangilan', 'Balagtas', 'Cuta', 'Kumintang Ibaba', 'Pallocan'],
+    'Lipa City': ['Balintawak', 'Marawoy', 'Sabang', 'San Sebastian', 'Tambo'],
+    'Tanauan': ['Ambulong', 'Darasa', 'Poblacion', 'Trapiche'],
+  },
+  'Cebu': {
+    'Cebu City': ['Lahug', 'Mabolo', 'Banilad', 'Guadalupe', 'Talamban', 'Capitol Site'],
+    'Mandaue City': ['Banilad', 'Tipolo', 'Subangdaku', 'Alang-alang', 'Centro'],
+    'Lapu-Lapu City': ['Basak', 'Maribago', 'Mactan', 'Pajo', 'Pusok'],
+    'Talisay City': ['Bulacao', 'Lawaan', 'Tabunok', 'San Isidro'],
+  },
+  'Davao del Sur': {
+    'Davao City': ['Poblacion', 'Buhangin', 'Talomo', 'Toril', 'Matina', 'Lanang'],
+    'Digos City': ['Aplaya', 'San Jose', 'Tres de Mayo', 'Zone 1'],
+  },
+  'Iloilo': {
+    'Iloilo City': ['Jaro', 'Mandurriao', 'Molo', 'La Paz', 'Arevalo', 'City Proper'],
+    'Oton': ['Poblacion East', 'Poblacion West', 'San Antonio', 'Tagbac'],
+  },
+  'Negros Occidental': {
+    'Bacolod City': ['Alijis', 'Bata', 'Estefania', 'Mandalagan', 'Mansilingan', 'Villamonte'],
+    'Silay City': ['Bagtic', 'Balaring', 'Guinhalaran', 'Rizal'],
+    'Talisay City': ['Bubog', 'Cabatangan', 'Dos Hermanas', 'Zone 1'],
+  },
+};

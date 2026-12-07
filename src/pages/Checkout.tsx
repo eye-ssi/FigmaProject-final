@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
+import { PH_LOCATIONS } from '@/lib/phLocations';
 import { useCart } from '@/context/CartContext';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { JacohLogo, JacohTulipIcon } from '@/components/JacohLogo';
@@ -16,7 +17,9 @@ export function Checkout() {
     email: customer?.email || '',
     phone: customer?.phone || '',
     address: '',
-    city: 'Metro Manila',
+    province: 'Metro Manila',
+    city: 'Taguig',
+    barangay: 'Fort Bonifacio',
     postalCode: '1634',
     gcashRef: '',
     notes: '',
@@ -37,7 +40,9 @@ export function Checkout() {
     if (!formData.email.trim()) errs.email = 'Email address is required';
     if (!formData.phone.trim()) errs.phone = 'Phone number is required';
     if (!formData.address.trim()) errs.address = 'Delivery address is required';
-    if (!formData.city.trim()) errs.city = 'City is required';
+    if (!formData.province.trim()) errs.province = 'Province is required';
+    if (!formData.city.trim()) errs.city = 'City / Municipality is required';
+    if (!formData.barangay.trim()) errs.barangay = 'Barangay is required';
 
     if (!formData.gcashRef.trim()) {
       errs.gcashRef = 'GCash reference number is required';
@@ -178,18 +183,85 @@ export function Checkout() {
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                    Province *
+                  </label>
+                  <select
+                    value={formData.province}
+                    onChange={(e) => {
+                      const province = e.target.value;
+                      setFormData({
+                        ...formData,
+                        province,
+                        city: '',
+                        barangay: '',
+                      });
+                    }}
+                    className={`w-full px-3.5 py-2 rounded-xl border text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#B86544] ${
+                      errors.province ? 'border-red-500 bg-red-50' : 'border-[#EBE5DF]'
+                    }`}
+                  >
+                    <option value="">Select Province</option>
+                    {Object.keys(PH_LOCATIONS).map((prov) => (
+                      <option key={prov} value={prov}>
+                        {prov}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.province && <p className="text-red-600 text-[11px] mt-1">{errors.province}</p>}
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
                     City / Municipality *
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className={`w-full px-3.5 py-2 rounded-xl border text-xs focus:outline-none focus:ring-1 focus:ring-[#B86544] ${
+                    disabled={!formData.province}
+                    onChange={(e) => {
+                      const city = e.target.value;
+                      setFormData({
+                        ...formData,
+                        city,
+                        barangay: '',
+                      });
+                    }}
+                    className={`w-full px-3.5 py-2 rounded-xl border text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#B86544] disabled:bg-stone-100 disabled:text-stone-400 ${
                       errors.city ? 'border-red-500 bg-red-50' : 'border-[#EBE5DF]'
                     }`}
-                    placeholder="City"
-                  />
+                  >
+                    <option value="">Select City / Municipality</option>
+                    {formData.province &&
+                      Object.keys(PH_LOCATIONS[formData.province] || {}).map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                  </select>
                   {errors.city && <p className="text-red-600 text-[11px] mt-1">{errors.city}</p>}
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                    Barangay *
+                  </label>
+                  <select
+                    value={formData.barangay}
+                    disabled={!formData.city}
+                    onChange={(e) => setFormData({ ...formData, barangay: e.target.value })}
+                    className={`w-full px-3.5 py-2 rounded-xl border text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#B86544] disabled:bg-stone-100 disabled:text-stone-400 ${
+                      errors.barangay ? 'border-red-500 bg-red-50' : 'border-[#EBE5DF]'
+                    }`}
+                  >
+                    <option value="">Select Barangay</option>
+                    {formData.province &&
+                      formData.city &&
+                      (PH_LOCATIONS[formData.province]?.[formData.city] || []).map((brgy) => (
+                        <option key={brgy} value={brgy}>
+                          {brgy}
+                        </option>
+                      ))}
+                  </select>
+                  {errors.barangay && <p className="text-red-600 text-[11px] mt-1">{errors.barangay}</p>}
                 </div>
 
                 <div>
