@@ -540,6 +540,91 @@ export const mockProducts: Product[] = [
     ],
     variants: [],
   },
+  {
+    id: 'prod-028',
+    name: 'Olaplex No. 3 Hair Perfector',
+    description: 'At-home bond building hair treatment that reduces breakage and visibly strengthens damaged strands.',
+    category: 'Conditioner',
+    price: 1650,
+    sku: 'STR-CD-006',
+    weight: '100ml',
+    stock: 25,
+    hasVariants: true,
+    images: [
+      'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=600&q=80',
+    ],
+    variants: [
+      { id: 'v1', label: '100ml', price: 1650, stock: 15 },
+      { id: 'v2', label: '250ml', price: 3200, stock: 10 },
+    ],
+  },
+  {
+    id: 'prod-029',
+    name: 'Moroccanoil Treatment Original',
+    description: 'Iconic argan-oil infused hair treatment that detangles, speeds up drying time, and boosts shine.',
+    category: 'Oils',
+    price: 1250,
+    sku: 'STR-OL-005',
+    weight: '50ml',
+    stock: 30,
+    hasVariants: true,
+    images: [
+      'https://images.unsplash.com/photo-1608248597359-2e11899a224a?auto=format&fit=crop&w=600&q=80',
+    ],
+    variants: [
+      { id: 'v1', label: '50ml', price: 1250, stock: 18 },
+      { id: 'v2', label: '100ml', price: 2350, stock: 12 },
+    ],
+  },
+  {
+    id: 'prod-030',
+    name: 'Olaplex No. 4 Bond Maintenance Shampoo',
+    description: 'Highly nourishing, reparative shampoo that leaves hair easier to manage, shinier, and healthier.',
+    category: 'Shampoo',
+    price: 1650,
+    sku: 'STR-SH-008',
+    weight: '250ml',
+    stock: 28,
+    hasVariants: true,
+    images: [
+      'https://images.unsplash.com/photo-1585232351009-aa87416fca90?auto=format&fit=crop&w=600&q=80',
+    ],
+    variants: [
+      { id: 'v1', label: '250ml', price: 1650, stock: 28 },
+    ],
+  },
+  {
+    id: 'prod-031',
+    name: 'Color Wow Dream Coat Supernatural Spray',
+    description: 'Humidity-proofing anti-frizz treatment spray that leaves hair sleek, glassy, and silky for days.',
+    category: 'Styling',
+    price: 1550,
+    sku: 'STR-ST-007',
+    weight: '200ml',
+    stock: 22,
+    hasVariants: true,
+    images: [
+      'https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?auto=format&fit=crop&w=600&q=80',
+    ],
+    variants: [
+      { id: 'v1', label: '200ml', price: 1550, stock: 22 },
+    ],
+  },
+  {
+    id: 'prod-032',
+    name: 'Tangle Teezer The Ultimate Detangler',
+    description: 'Ergonomic detangling hairbrush with two-tiered teeth designed for wet or dry hair with minimal breakage.',
+    category: 'Tools',
+    price: 890,
+    sku: 'STR-TL-010',
+    weight: 'One size',
+    stock: 35,
+    hasVariants: false,
+    images: [
+      'https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=600&q=80',
+    ],
+    variants: [],
+  },
 ];
 
 // ── Customers ────────────────────────────────────────────────
