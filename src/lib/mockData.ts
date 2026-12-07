@@ -108,7 +108,7 @@ export const mockProducts: Product[] = [
     stock: 42,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1585232351009-aa87416fca90?auto=format&fit=crop&w=600&q=80',
+      '/products/tea-tree-scalp-shampoo.webp',
     ],
     variants: [
       { id: 'v1', label: '300ml', price: 199, stock: 25 },
@@ -126,7 +126,7 @@ export const mockProducts: Product[] = [
     stock: 28,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80',
+      '/products/keratin-smooth-shampoo.avif',
     ],
     variants: [
       { id: 'v1', label: '250ml', price: 279, stock: 18 },
@@ -144,7 +144,7 @@ export const mockProducts: Product[] = [
     stock: 30,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=600&q=80',
+      '/products/argan-repair-conditioner.avif',
     ],
     variants: [
       { id: 'v1', label: '250ml', price: 349, stock: 18 },
@@ -164,7 +164,7 @@ export const mockProducts: Product[] = [
     stock: 24,
     hasVariants: true,
     images: [
-      'https://images.unsplash.com/photo-1571875257727-256c39da42af?auto=format&fit=crop&w=600&q=80',
+      '/products/coconut-moisture-conditioner.avif',
     ],
     variants: [
       { id: 'v1', label: '300ml', price: 549, stock: 14 },
