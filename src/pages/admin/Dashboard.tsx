@@ -59,7 +59,7 @@ export default function Dashboard() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [dateRange, setDateRange] = useState<DateRange>('12m');
+  const [dateRange, setDateRange] = useState<DateRange>('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [dimension, setDimension] = useState<Dimension>('month');
@@ -119,7 +119,10 @@ export default function Dashboard() {
     };
 
     filteredOrders.forEach((order) => {
-      if (order.status === 'cancelled') return;
+      if (order.status === 'cancelled') {
+        if (dimension === 'status') add(order.status, order, 0, 0);
+        return;
+      }
       const orderUnits = order.items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
       if (dimension === 'month') {
         const date = getOrderDate(order);
@@ -225,7 +228,7 @@ export default function Dashboard() {
               <h2 className="text-lg font-bold text-[#2D1B1B]">OLAP Explorer</h2>
               <p className="text-xs text-stone-500 mt-1">Slice and dice orders by period, category, status, or payment method.</p>
             </div>
-            <button onClick={() => { setDateRange('12m'); setStatusFilter('all'); setCategoryFilter('all'); setDimension('month'); setMeasure('revenue'); }} className="text-xs font-bold text-[#7B1F3A] hover:underline self-start">Reset analysis</button>
+            <button onClick={() => { setDateRange('all'); setStatusFilter('all'); setCategoryFilter('all'); setDimension('month'); setMeasure('revenue'); }} className="text-xs font-bold text-[#7B1F3A] hover:underline self-start">Reset analysis</button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
             <label className="text-xs font-semibold text-stone-600">Date range
