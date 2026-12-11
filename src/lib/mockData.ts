@@ -991,7 +991,7 @@ An exclusive Brazilian Super-Nutrient Complex fortifies and repairs the hair whi
     weight: '350ml',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/brazilian-blowout-conditioner.jpg'],
     variants: [],
   },
   {
