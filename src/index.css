@@ -33,3 +33,27 @@ body {
 }
 
 
+
+@keyframes page-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes skeleton-pulse {
+  50% { opacity: .55; }
+}
+
+.page-skeleton {
+  animation: page-enter .15s .15s backwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter { animation: page-enter .2s ease-out; }
+  .page-skeleton > [aria-hidden] { animation: skeleton-pulse 1.4s ease-in-out infinite; }
+  input::placeholder, textarea::placeholder { transition: opacity .18s ease; }
+  input:focus::placeholder, textarea:focus::placeholder { opacity: .55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-skeleton { animation: none; }
+}
