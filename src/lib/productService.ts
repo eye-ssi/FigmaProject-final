@@ -44,6 +44,11 @@ function migrateProduct(p: Product, index: number): ManagedProduct {
     ...p,
     brand: p.brand || base?.brand,
     ingredients: p.ingredients ?? base?.ingredients,
+    images:
+      base?.images?.length &&
+      (!p.images?.length || p.images.some((img) => img.includes('placehold.co')))
+        ? base.images
+        : p.images,
     price: startingPrice,
     stock: totalStock,
     hasVariants: migratedVariants.length > 1 || Boolean(p.hasVariants),
