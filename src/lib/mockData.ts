@@ -1451,7 +1451,9 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-081',
     name: 'PLAY By TUFT White Hot Bristle Brush',
     brand: 'TUFT',
-    description: '',
+    description: `PLAY by TUFT Mint Frost Hot Bristle Brush features a Ceramic Coated Barrel that releases negative ions when heated to protect hair from damage while retaining moisture balance of the hair. Effectively smoothens out hair and reduces frizziness; making this the perfect option for fine and breakage-prone hair.
+
+Thoughtfully designed with hair lovers in mind, it features a special Bristles Arrangement that provides the ultimate grip to wrap hair around the barrel.`,
     ingredients: '',
     category: 'Tools',
     price: 4875.00,
@@ -1466,7 +1468,7 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-082',
     name: 'TUFT Basic Hair Dryer 8701',
     brand: 'TUFT',
-    description: '',
+    description: 'Professional hair dryer for salon use with different temperature settings',
     ingredients: '',
     category: 'Tools',
     price: 3500.00,
@@ -1481,7 +1483,15 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-083',
     name: 'TUFT Diamond Curl Bar Iron',
     brand: 'TUFT',
-    description: '',
+    description: `TUFT Diamond Curl Bar is an all in one styling tool for every stylist. Its versatility allows you to create both straight and curls look. The contoured barrel with the inner ceramic plate prevents accidental burn due to the high heat. The compactness and light weight give you the flexibility to create different style anytime, anywhere.
+
+Perfectly creates curls and straightens hair in the shortest time.
+
+Key Features
+Fast Heat Recovery
+Constant Heat Distribution
+Extra Shine
+Smooth Effect`,
     ingredients: '',
     category: 'Tools',
     price: 5400.00,
@@ -1496,7 +1506,14 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-084',
     name: 'TUFT Diamond Plus 2-Inch Straightening Hair Iron 6609',
     brand: 'TUFT',
-    description: '',
+    description: `One-Pass Straightening Iron
+
+Key Features
+Nano Ceramic Technology
+Long Plates Design
+Multi Directional Plates
+Instant Heat Recovery
+Fast Heat Up Time`,
     ingredients: '',
     category: 'Tools',
     price: 7040.00,
@@ -1511,7 +1528,7 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-085',
     name: 'TUFT Diamond Styler 1-Inch Straightening Hair Iron 6600',
     brand: 'TUFT',
-    description: '',
+    description: 'The Nano Ceramic Floating Plate ensure perfect plate to plate contact, generate negative ions to neutralise the hair static, producing a shinier and smoothed effect.',
     ingredients: '',
     category: 'Tools',
     price: 6050.00,
@@ -1526,7 +1543,13 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-086',
     name: 'TUFT Root Lifter 6110',
     brand: 'TUFT',
-    description: '',
+    description: `Hair Root Volumiser
+
+Key Features
+Concave Plate
+Ceramic Technology
+Instant Heat Recovery
+LED Digital Temperature Display`,
     ingredients: '',
     category: 'Tools',
     price: 6550.00,
@@ -1541,7 +1564,14 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-087',
     name: 'TUFT Curved Styler 6111',
     brand: 'TUFT',
-    description: '',
+    description: `A Perfect Plate-To-Hair Contact
+
+Key Features
+Curved Edge Plate
+Ceramic Technology
+Multi Directional Floating Plates
+Instant Heat Recovery
+LED Digital Temperature Display`,
     ingredients: '',
     category: 'Tools',
     price: 6550.00,
@@ -1556,7 +1586,14 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-088',
     name: 'TUFT Diamond Plus 1-Inch Straightening Hair Iron 6608',
     brand: 'TUFT',
-    description: '',
+    description: `One-Pass Straightening Iron
+
+Key Features
+Nano Ceramic Technology
+Long Plates Design
+Multi Directional Plates
+Instant Heat Recovery
+Fast Heat Up Time`,
     ingredients: '',
     category: 'Tools',
     price: 6550.00,
@@ -1571,7 +1608,9 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-089',
     name: 'TYMO Airbeam Hot Air Brush Multi-Styler & Dryer - Champagne',
     brand: 'TYMO',
-    description: '',
+    description: `An all-in-one high-speed hair tool engineered to dry, smooth, and volumize damp hair with minimal heat exposure.
+
+Powered by an advanced 110,000 RPM digital motor and Coanda airflow technology, it delivers up to 3X faster drying while cutting styling time in half. Infused with 500 million negative ions and protected by a T-Gloss ceramic coating, the Airbeam eliminates frizz, boosts shine, and delivers salon-quality blowouts without damaging hair cuticles.`,
     ingredients: '',
     category: 'Tools',
     price: 6500.00,
@@ -1586,7 +1625,9 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-090',
     name: 'TYMO Airexcel 3-In-1 High Speed Hot Brush HC-302',
     brand: 'TYMO',
-    description: '',
+    description: `The TYMO Airexcel is a 3-in-1 High-Speed Hair Dryer Brush that delivers faster drying and effortless styling with 110,000 RPM motor power and 26 m/s airflow. Designed to minimize heat damage, it features 4 heat settings (+cool shot) and 3 speed settings for customized styling. The T-Gloss Ceramic Coating and 200 million negative ions help reduce frizz and enhance shine.
+
+Comes with 3 versatile attachments: an Oval Brush for voluminous blowouts, a Paddle Brush for sleek, straight styles, and a Styling Concentrator for precise drying and smoothing.`,
     ingredients: '',
     category: 'Tools',
     price: 8000.00,
@@ -1601,7 +1642,11 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-091',
     name: 'TYMO Airhype Compact High Speed Hair Dryer HC-603',
     brand: 'TYMO',
-    description: '',
+    description: `High speed compact hair dryer
+
+This ultra-light weight hair dryer only weighs 380 grams with robust and compact design for easy usage.
+
+Although smaller at size, TYMO Airhype Compact is equipped with 110,000 rpm high speed motor producing high speed airflow of 23mis at the the lowest noise of only 69dB.`,
     ingredients: '',
     category: 'Tools',
     price: 6000.00,
@@ -1616,7 +1661,13 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-092',
     name: 'TYMO Porta Pro Portable Hair Straightening Brush Black HC-122Pro',
     brand: 'TYMO',
-    description: '',
+    description: `Plug and play hair styler.
+
+Wired mode - An upgraded feature of the PORTA pro, you can use it while it's plugged in to a power supply source nearby.
+
+You can finally switch modes seamlessly just by connecting!
+
+Powered with MCH + Ionic technologies, nano ions can penetrate deeply from the surface into the core of the hair, resulting in healthy and natural shine. With 3 Temp Settings, fit for 30 minutes use with a battery of 3500mAh rechargeable with USB Type-C charger, surely Travel Safe!`,
     ingredients: '',
     category: 'Tools',
     price: 5800.00,
@@ -1631,7 +1682,9 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-093',
     name: 'TYMO Airbeam Hot Air Brush Multi-Styler & Dryer - Pink',
     brand: 'TYMO',
-    description: '',
+    description: `An all-in-one high-speed hair tool engineered to dry, smooth, and volumize damp hair with minimal heat exposure.
+
+Powered by an advanced 110,000 RPM digital motor and Coanda airflow technology, it delivers up to 3X faster drying while cutting styling time in half. Infused with 500 million negative ions and protected by a T-Gloss ceramic coating, the Airbeam eliminates frizz, boosts shine, and delivers salon-quality blowouts without damaging hair cuticles.`,
     ingredients: '',
     category: 'Tools',
     price: 6500.00,
@@ -1646,7 +1699,9 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-094',
     name: 'TYMO CurlPro 1 Inch Automatic Curling Iron HC503P',
     brand: 'TYMO',
-    description: '',
+    description: `Wired-use Automatic Curling Iron
+
+Engineered with one-tap auto-rotation, an integrated heat guard, and a 1-inch barrel, it effortlessly creates long-lasting beach waves and bouncy curls without manual twisting or burn risks. Tailored for short to medium hair lengths, it combines smart anti-tangle technology with 500 million negative ions to leave hair smooth, shiny, and frizz-free.`,
     ingredients: '',
     category: 'Tools',
     price: 4500.00,
@@ -1661,7 +1716,9 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-095',
     name: 'TYMO CurlPro Plus 1 Inch Automatic Curling Iron With Extended Barrel HC509G',
     brand: 'TYMO',
-    description: '',
+    description: `Effortlessly style medium to ultra-long strands
+
+Featuring an extended 110mm heating barrel, this advanced wired auto-curler easily wraps long sections from shoulder to waist length. With intelligent directional auto-rotation, a 600M negative ion system, and 360° anti-scald protection, it delivers flawless, glossy, salon-quality waves in less time and with absolutely zero burn risk.`,
     ingredients: '',
     category: 'Tools',
     price: 6500.00,
@@ -1676,7 +1733,9 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-096',
     name: 'TYMO CurlGo Smart Wireless Auto Curling Iron Pink HC-520P',
     brand: 'TYMO',
-    description: '',
+    description: `Your On-The-Go Curling Iron
+
+Experience the future of effortless, on-the-go styling with the TYMO CurlGo Smart Wireless Auto Curling Iron. This advanced, cordless automatic curling iron is meticulously engineered for ultimate portability and enhanced hair protection. Inheriting the high-performance self-rotating, anti-scald DNA of the acclaimed CurlPro series, the CurlGo Smart elevates your routine with integrated interactive technology, ensuring gorgeous, salon-quality curls anywhere, anytime.`,
     ingredients: '',
     category: 'Tools',
     price: 6800.00,
@@ -1691,7 +1750,9 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-097',
     name: 'TYMO Rovy Compact Wave Curling Iron 1 Inch HC507PM',
     brand: 'TYMO',
-    description: '',
+    description: `Achieve beautiful, natural-looking waves anywhere with the TYMO Rovy Compact Wave Curling Iron.
+
+Perfectly sized for travel without sacrificing power, this 1-inch waver uses an innovative S-shaped design and 40 million negative ions to create deep, long-lasting waves with a stunning, frizz-free shine. With 9 precise heat settings and a smart timer, it's suitable for all hair types, providing safe, quick, and effortless styling on the go. Its compact, lightweight body and dual voltage make it the ultimate travel companion for flawless hair.`,
     ingredients: '',
     category: 'Tools',
     price: 4500.00,
@@ -1706,7 +1767,9 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     id: 'prod-098',
     name: 'TYMO Rovy Deep Waver Curling Iron 1.25 Inch HC507P',
     brand: 'TYMO',
-    description: '',
+    description: `Create flawless, salon-quality beach waves that last with the TYMO Rovy Deep Waver in 1.25 inch.
+
+This 3-barrel curling iron is expertly designed to give you bouncy, voluminous waves with a smooth, frizz-free shine. Its advanced T-GLOSS™ ceramic coating ensures even heat distribution, protecting your hair while locking in style. Featuring a smart anti-scald design, customizable timer alerts, and a digital display, the Rovy makes styling safe, fast, and easy. It's the perfect tool for achieving beautiful, long-lasting waves at home or on the go.`,
     ingredients: '',
     category: 'Tools',
     price: 4500.00,

@@ -62,6 +62,7 @@ function migrateProduct(p: Product, index: number): ManagedProduct {
   return {
     ...p,
     brand: p.brand || base?.brand,
+    description: p.description || base?.description || '',
     ingredients: p.ingredients ?? base?.ingredients,
     images: resolvedImages,
     price: startingPrice,
