@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { CartProvider } from '@/context/CartContext';
@@ -34,6 +35,15 @@ const Sales = lazy(() => import('@/pages/admin/Sales').then(module => ({ default
 const CustomerFeedback = lazy(() => import('@/pages/admin/CustomerFeedback').then(module => ({ default: module.CustomerFeedback })));
 const Activity = lazy(() => import('@/pages/admin/Activity').then(module => ({ default: module.Activity })));
 const StoreSettings = lazy(() => import('@/pages/admin/StoreSettings').then(module => ({ default: module.StoreSettings })));
+
+function AdminEntry({ children }: { children: React.ReactNode }) {
+  const canonical = 'https://figma-project-final.vercel.app';
+  const redirect = import.meta.env.PROD && window.location.hostname.endsWith('.vercel.app') && window.location.origin !== canonical;
+  React.useEffect(() => {
+    if (redirect) window.location.replace(canonical + '/admin');
+  }, [redirect]);
+  return redirect ? null : <>{children}</>;
+}
 
 function AdminRoutes() {
   return (
@@ -155,10 +165,10 @@ function PageContent() {
           />
 
           {/* ── Admin auth (public) ── */}
-          <Route path="/admin-login" element={<AdminLogin />} />
+          <Route path="/admin" element={<AdminEntry><AdminLogin /></AdminEntry>} />
 
           {/* ── Admin (protected) ── */}
-          <Route path="/admin/*" element={<AdminRoutes />} />
+          <Route path="/admin/*" element={<AdminEntry><AdminRoutes /></AdminEntry>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
