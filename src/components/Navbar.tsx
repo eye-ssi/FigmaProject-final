@@ -17,7 +17,7 @@ export function Navbar({ minimal }: { minimal?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const isMinimal =
-    minimal ?? ['/login', '/register', '/admin-login'].includes(location.pathname);
+    minimal ?? ['/login', '/register', '/admin'].includes(location.pathname);
 
   const brandsContainerRef = useRef<HTMLDivElement>(null);
   const brandsButtonRef = useRef<HTMLButtonElement>(null);
