@@ -9,7 +9,7 @@ export default function LogoutConfirmation() {
 
   const handleLogout = () => {
     logout();
-    navigate("/admin-login");
+    navigate("/admin");
   };
 
   return (
