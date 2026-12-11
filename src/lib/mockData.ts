@@ -911,7 +911,7 @@ All Argila Amazonia products are formulated free of formaldehyde, parabens, ammo
     weight: '38mm',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/babyliss-dry-straighten-38mm.jpg'],
     variants: [],
   },
   {
@@ -925,7 +925,7 @@ All Argila Amazonia products are formulated free of formaldehyde, parabens, ammo
     weight: '24mm',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/babyliss-sleek-expert-24mm.jpg'],
     variants: [],
   },
   {
@@ -940,7 +940,7 @@ The BaByliss Elipsis 3000 Styler offers superior styling with its wide plates, r
     weight: '',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/babyliss-elipsis-3000.jpg'],
     variants: [],
   },
   {
@@ -984,7 +984,7 @@ The BaByliss Ultra Curl Styler 25mm is a high technology tool and perfectly suit
     weight: '',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/babyliss-bambino-dryer.jpg'],
     variants: [],
   },
   {
@@ -998,7 +998,7 @@ The BaByliss Ultra Curl Styler 25mm is a high technology tool and perfectly suit
     weight: '',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/babyliss-crimp-15.jpg'],
     variants: [],
   },
   {
