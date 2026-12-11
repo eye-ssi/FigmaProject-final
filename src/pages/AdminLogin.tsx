@@ -17,7 +17,7 @@ export default function AdminLogin() {
     setError("");
     setLoading(true);
     try {
-      await login(email, password);
+      if (!await login(email, password)) throw new Error('Invalid credentials.');
       navigate("/admin/dashboard");
     } catch (err: any) {
       setError(err?.message || "Invalid credentials. Please try again.");
