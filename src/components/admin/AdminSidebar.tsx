@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -5,6 +6,7 @@ import {
   Users,
   Banknote,
   Receipt,
+  Inbox,
   Boxes,
   MessageSquare,
   BarChart3,
@@ -17,6 +19,7 @@ import {
 import { JacohTulipIcon } from '@/components/JacohLogo';
 import { useAuth } from '@/context/AuthContext';
 import { getAlertSummary } from '@/lib/alertsService';
+import { getOnlineOrders } from '@/lib/orderService';
 
 interface NavItem {
   label: string;
@@ -28,8 +31,9 @@ const OWNER_NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard',         href: '/admin/dashboard',      icon: LayoutDashboard },
   { label: 'Product',           href: '/admin/products',       icon: Package },
   { label: 'Customer',          href: '/admin/customers',      icon: Users },
-  { label: 'Sales',             href: '/admin/sales',          icon: Banknote },
-  { label: 'Orders',            href: '/admin/transactions',   icon: Receipt },
+  { label: 'Sales',             href: '/admin/sales',           icon: Banknote },
+  { label: 'Incoming Orders',   href: '/admin/incoming-orders', icon: Inbox },
+  { label: 'Orders',            href: '/admin/transactions',    icon: Receipt },
   { label: 'Inventory',         href: '/admin/inventory',      icon: Boxes },
   { label: 'Customer Feedback', href: '/admin/feedback',       icon: MessageSquare },
   { label: 'Reports',           href: '/admin/reports',        icon: BarChart3 },
@@ -41,8 +45,9 @@ const OWNER_NAV_ITEMS: NavItem[] = [
 const STAFF_NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', href: '/admin/dashboard',    icon: LayoutDashboard },
   { label: 'Product',   href: '/admin/products',     icon: Package },
-  { label: 'Sales',     href: '/admin/sales',        icon: Banknote },
-  { label: 'Orders',    href: '/admin/transactions', icon: Receipt },
+  { label: 'Sales',           href: '/admin/sales',           icon: Banknote },
+  { label: 'Incoming Orders', href: '/admin/incoming-orders', icon: Inbox },
+  { label: 'Orders',          href: '/admin/transactions',    icon: Receipt },
   { label: 'Inventory', href: '/admin/inventory',    icon: Boxes },
 ];
 
@@ -51,7 +56,25 @@ export function AdminSidebar() {
   const { user } = useAuth();
   const isOwner = user?.role === 'owner';
   const navItems = isOwner ? OWNER_NAV_ITEMS : STAFF_NAV_ITEMS;
-  const lowStockCount = getAlertSummary().totalAlertCount;
+  const [lowStockCount, setLowStockCount] = useState(() => getAlertSummary().totalAlertCount);
+  const [pendingOrdersCount, setPendingOrdersCount] = useState(
+    () => getOnlineOrders().filter((o) => o.orderStatus === 'pending').length
+  );
+
+  useEffect(() => {
+    const refresh = () => {
+      setLowStockCount(getAlertSummary().totalAlertCount);
+      setPendingOrdersCount(
+        getOnlineOrders().filter((o) => o.orderStatus === 'pending').length
+      );
+    };
+    const interval = setInterval(refresh, 5000);
+    window.addEventListener('storage', refresh);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
 
   return (
     <aside className="w-64 bg-white border-r border-[#EBE5DF] min-h-screen flex flex-col flex-shrink-0">
@@ -85,6 +108,15 @@ export function AdminSidebar() {
             >
               <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={1.75} />
               <span className="flex-1">{item.label}</span>
+              {item.href === '/admin/incoming-orders' && pendingOrdersCount > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    isActive ? 'bg-white text-[#B86544]' : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {pendingOrdersCount}
+                </span>
+              )}
               {item.href === '/admin/inventory' && lowStockCount > 0 && (
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${

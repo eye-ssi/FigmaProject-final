@@ -210,7 +210,13 @@ export function Navbar({ minimal }: { minimal?: boolean }) {
 
               {/* Customer Account */}
               {isAuthenticated && customer ? (
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-3">
+                  <Link
+                    to="/orders"
+                    className="text-xs font-semibold text-[#221C1A] hover:text-[#B86544] transition-colors"
+                  >
+                    My Orders
+                  </Link>
                   <div className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-[#221C1A]">
                     <svg className="w-4 h-4 text-[#B86544]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />

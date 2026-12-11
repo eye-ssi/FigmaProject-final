@@ -18,6 +18,7 @@ const Checkout = lazy(() => import('@/pages/Checkout').then(module => ({ default
 const PaymentSimulate = lazy(() => import('@/pages/PaymentSimulate').then(module => ({ default: module.PaymentSimulate })));
 const PaymentSuccess = lazy(() => import('@/pages/PaymentSuccess').then(module => ({ default: module.PaymentSuccess })));
 const PaymentFailed = lazy(() => import('@/pages/PaymentFailed').then(module => ({ default: module.PaymentFailed })));
+const MyOrders = lazy(() => import('@/pages/MyOrders').then(module => ({ default: module.MyOrders })));
 
 // Admin pages
 const Dashboard = lazy(() => import('@/pages/admin/Dashboard').then(module => ({ default: module.Dashboard })));
@@ -25,6 +26,7 @@ const ProductManagement = lazy(() => import('@/pages/admin/ProductManagement').t
 const AddEditProduct = lazy(() => import('@/pages/admin/AddEditProduct').then(module => ({ default: module.AddEditProduct })));
 const InventoryManagement = lazy(() => import('@/pages/admin/InventoryManagement').then(module => ({ default: module.InventoryManagement })));
 const TransactionManagement = lazy(() => import('@/pages/admin/TransactionManagement').then(module => ({ default: module.TransactionManagement })));
+const IncomingOrders = lazy(() => import('@/pages/admin/IncomingOrders').then(module => ({ default: module.IncomingOrders })));
 const CustomerManagement = lazy(() => import('@/pages/admin/CustomerManagement').then(module => ({ default: module.CustomerManagement })));
 const Reports = lazy(() => import('@/pages/admin/Reports').then(module => ({ default: module.Reports })));
 const UserManagement = lazy(() => import('@/pages/admin/UserManagement').then(module => ({ default: module.UserManagement })));
@@ -58,6 +60,7 @@ function AdminRoutes() {
           }
         />
         <Route path="sales" element={<Sales />} />
+        <Route path="incoming-orders" element={<IncomingOrders />} />
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="transactions" element={<TransactionManagement />} />
         <Route
@@ -156,6 +159,14 @@ function PageContent() {
           <Route path="/payment/simulate" element={<PaymentSimulate />} />
           <Route path="/payment/success" element={<PaymentSuccess />} />
           <Route path="/payment/failed" element={<PaymentFailed />} />
+          <Route
+            path="/orders"
+            element={
+              <CustomerProtectedRoute>
+                <MyOrders />
+              </CustomerProtectedRoute>
+            }
+          />
 
           {/* ── Legacy admin login redirect ── */}
           <Route path="/admin-login" element={<Navigate to="/login" replace />} />

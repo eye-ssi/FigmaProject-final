@@ -108,12 +108,20 @@ export function PaymentSuccess() {
             </div>
           )}
 
-          <Link
-            to="/shop"
-            className="mt-6 inline-block w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl transition-colors"
-          >
-            Continue Shopping
-          </Link>
+          <div className="mt-6 space-y-2.5">
+            <Link
+              to="/orders"
+              className="inline-block w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl transition-colors"
+            >
+              View My Orders
+            </Link>
+            <Link
+              to="/shop"
+              className="inline-block w-full py-2.5 border border-[#EBE5DF] text-[#221C1A] hover:border-[#B86544] text-xs font-semibold rounded-xl transition-colors"
+            >
+              Continue Shopping
+            </Link>
+          </div>
         </div>
       </main>
     </div>

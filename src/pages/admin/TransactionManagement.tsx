@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { useAuth } from '@/context/AuthContext';
 import { getStoreSettings } from '@/lib/storeSettings';
 import {
+  acceptOnlineOrder,
   advanceOrderStatus,
   cancelOnlineOrder,
   formatPaymentMethodLabel,
@@ -14,6 +15,7 @@ import {
   PaymentMethodCode,
   PaymentStatus,
   refundOnlineOrder,
+  rejectOnlineOrder,
 } from '@/lib/orderService';
 
 const PAYMENT_STATUS_BADGE: Record<PaymentStatus, string> = {
@@ -45,6 +47,16 @@ export function TransactionManagement() {
   const [courierFilter, setCourierFilter] = useState('All');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<'All' | PaymentMethodCode>('All');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<'All' | PaymentStatus>('All');
+
+  useEffect(() => {
+    const refresh = () => setOrders(getOnlineOrders());
+    const interval = setInterval(refresh, 5000);
+    window.addEventListener('storage', refresh);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
 
   // Shipped Modal
   const [shipTarget, setShipTarget] = useState<ManagedOrder | null>(null);
@@ -151,10 +163,39 @@ export function TransactionManagement() {
     }
   };
 
-  const getNextActionLabel = (status: OrderStatus): string | null => {
-    if (status === 'Placed') return 'Mark Packed';
-    if (status === 'Packed') return 'Mark Shipped';
-    if (status === 'Shipped') return 'Mark Delivered';
+  const handleAcceptOrder = (order: ManagedOrder) => {
+    const res = acceptOnlineOrder(
+      order.id,
+      user?.email || 'staff',
+      user?.name || user?.email || 'Staff'
+    );
+    if (res.ok === false) {
+      showToast(res.error);
+      return;
+    }
+    setOrders(res.orders);
+    showToast(`Order ${order.id} accepted and stock deducted.`);
+  };
+
+  const handleRejectOrder = (order: ManagedOrder) => {
+    const reason = window.prompt(`Reason for rejecting order ${order.id}:`);
+    if (!reason || !reason.trim()) return;
+    const res = rejectOnlineOrder(
+      order.id,
+      reason.trim(),
+      user?.name || user?.email || 'Staff'
+    );
+    if (res.ok) {
+      setOrders(res.orders);
+      showToast(`Order ${order.id} rejected.`);
+    }
+  };
+
+  const getNextActionLabel = (order: ManagedOrder): string | null => {
+    if (order.orderStatus === 'pending') return null;
+    if (order.orderStatus === 'accepted' || order.status === 'Placed') return 'Mark Preparing';
+    if (order.orderStatus === 'preparing' || order.status === 'Packed') return 'Mark Out for Delivery';
+    if (order.orderStatus === 'ready_for_delivery' || order.status === 'Shipped') return 'Mark Completed';
     return null;
   };
 
@@ -257,7 +298,7 @@ export function TransactionManagement() {
             </thead>
             <tbody className="divide-y divide-stone-100 text-xs">
               {filtered.map((o) => {
-                const nextLabel = getNextActionLabel(o.status);
+                const nextLabel = getNextActionLabel(o);
                 const canCancel = o.status === 'Placed' || o.status === 'Packed';
                 return (
                   <tr key={o.id} className="hover:bg-[#FAF7F2]/60">
@@ -291,6 +332,22 @@ export function TransactionManagement() {
                       ₱{o.total.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
                     </td>
                     <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                      {o.orderStatus === 'pending' && (
+                        <>
+                          <button
+                            onClick={() => handleAcceptOrder(o)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            onClick={() => handleRejectOrder(o)}
+                            className="px-2.5 py-1 rounded-lg border border-red-200 text-red-600 text-[11px] font-semibold hover:bg-red-50"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
                       {o.paymentMethod === 'cod' &&
                         o.paymentStatus === 'pending' &&
                         o.status !== 'Cancelled' && (

@@ -2,8 +2,17 @@ import { mockOrders, Order } from './mockData';
 import { getProducts } from './productService';
 import { logActivity } from './activityService';
 import { deductStockFIFO, restoreBatchesForOrder } from './batchService';
+import { addStockLog } from './stockLogService';
 
 export type OrderStatus = 'Placed' | 'Packed' | 'Shipped' | 'Delivered' | 'Cancelled' | 'Refunded';
+export type FulfillmentStatus =
+  | 'pending'
+  | 'accepted'
+  | 'preparing'
+  | 'ready_for_delivery'
+  | 'completed'
+  | 'rejected'
+  | 'cancelled';
 export type CanonicalStatus = 'Pending' | 'Processing' | 'Completed' | 'Cancelled' | 'Refunded';
 export type PaymentMethodCode = 'gcash' | 'maya' | 'cod' | 'cash';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded';
@@ -69,6 +78,11 @@ export interface ManagedOrder {
   subtotal: number;
   total: number;
   status: OrderStatus;
+  orderStatus: FulfillmentStatus;
+  acceptedBy?: string | null;
+  acceptedAt?: string | null;
+  rejectionReason?: string | null;
+  refundFlagged?: boolean;
   paymentMethod: string;
   paymentStatus: PaymentStatus;
   paymentReference?: string | null;
@@ -97,8 +111,18 @@ export function mapLegacyStatus(status: string): OrderStatus {
   return 'Placed';
 }
 
+function inferFulfillmentStatus(status: OrderStatus, existing?: FulfillmentStatus): FulfillmentStatus {
+  if (existing) return existing;
+  if (status === 'Placed') return 'pending';
+  if (status === 'Packed') return 'preparing';
+  if (status === 'Shipped') return 'ready_for_delivery';
+  if (status === 'Delivered' || status === 'Refunded') return 'completed';
+  return 'cancelled';
+}
+
 function normalizeOrder(o: Order | ManagedOrder): ManagedOrder {
   const status = mapLegacyStatus(o.status);
+  const orderStatus = inferFulfillmentStatus(status, (o as ManagedOrder).orderStatus);
   const methodCode = normalizePaymentMethod(o.paymentMethod);
   const existingPaymentStatus = (o as ManagedOrder).paymentStatus;
   const inferredPaymentStatus: PaymentStatus =
@@ -116,6 +140,11 @@ function normalizeOrder(o: Order | ManagedOrder): ManagedOrder {
   return {
     ...o,
     status,
+    orderStatus,
+    acceptedBy: (o as ManagedOrder).acceptedBy ?? null,
+    acceptedAt: (o as ManagedOrder).acceptedAt ?? null,
+    rejectionReason: (o as ManagedOrder).rejectionReason ?? null,
+    refundFlagged: (o as ManagedOrder).refundFlagged ?? false,
     paymentMethod: methodCode,
     paymentStatus: inferredPaymentStatus,
     paymentReference: (o as ManagedOrder).paymentReference ?? (o.gcashRef || null),
@@ -151,13 +180,33 @@ export function saveOnlineOrders(orders: ManagedOrder[]): void {
 }
 
 export function createOnlineOrder(
-  order: Omit<ManagedOrder, 'status' | 'paymentStatus' | 'orderType'> & {
+  order: Omit<ManagedOrder, 'status' | 'orderStatus' | 'paymentStatus' | 'orderType'> & {
     paymentStatus?: PaymentStatus;
     orderType?: OrderType;
   }
-): ManagedOrder[] {
+): { ok: true; orders: ManagedOrder[]; order: ManagedOrder } | { ok: false; error: string } {
   const products = getProducts();
   let computedSubtotal = 0;
+
+  // Validate stock for all items before creating the order (do NOT deduct yet)
+  for (const item of order.items) {
+    const prod = products.find((p) => p.id === item.productId);
+    if (!prod) {
+      return { ok: false, error: `Product not found: ${item.productName}` };
+    }
+    const variant = prod.variants.find(
+      (v) => v.label === item.variant || v.id === item.variant
+    );
+    const available = variant ? Number(variant.stock) : Number(prod.stock);
+    const qty = Math.max(1, Number(item.qty || 1));
+    if (available < qty) {
+      return {
+        ok: false,
+        error: `Insufficient stock for ${prod.name}${variant ? ` (${variant.label})` : ''}. Available: ${available}.`,
+      };
+    }
+  }
+
   const authoritativeItems = order.items.map((item) => {
     const prod = products.find((p) => p.id === item.productId);
     const variant = prod?.variants.find(
@@ -166,30 +215,181 @@ export function createOnlineOrder(
     const unitPrice = Number(variant?.price ?? prod?.price ?? item.price);
     const qty = Math.max(1, Number(item.qty || 1));
     computedSubtotal += unitPrice * qty;
-    if (prod && variant) {
-      deductStockFIFO(variant.id, qty, order.id, prod.id, variant.sku);
-    }
     return { ...item, qty, price: unitPrice };
   });
 
   const existing = getOnlineOrders();
   const methodCode = normalizePaymentMethod(order.paymentMethod);
+  const now = new Date().toISOString();
   const newOrder: ManagedOrder = {
     ...order,
     items: authoritativeItems,
     subtotal: computedSubtotal > 0 ? computedSubtotal : order.subtotal,
     total: computedSubtotal > 0 ? computedSubtotal : order.total,
     status: 'Placed',
+    orderStatus: 'pending',
+    acceptedBy: null,
+    acceptedAt: null,
+    rejectionReason: null,
+    refundFlagged: false,
     paymentMethod: methodCode,
     paymentStatus: order.paymentStatus ?? 'pending',
     paymentReference: order.paymentReference ?? (order.gcashRef || null),
     amountPaid: order.amountPaid ?? null,
     paidAt: order.paidAt ?? null,
     orderType: order.orderType ?? 'online',
+    statusHistory: [
+      {
+        status: 'Pending',
+        timestamp: now,
+        actor: 'Customer',
+        note: 'Order placed and sent to store queue',
+      },
+    ],
   };
   const updated = [newOrder, ...existing];
   saveOnlineOrders(updated);
-  return updated;
+  return { ok: true, orders: updated, order: newOrder };
+}
+
+export function acceptOnlineOrder(
+  orderId: string,
+  userId: string,
+  userName: string
+): { ok: true; order: ManagedOrder; orders: ManagedOrder[] } | { ok: false; error: string } {
+  const orders = getOnlineOrders();
+  const target = orders.find((o) => o.id === orderId);
+  if (!target) return { ok: false, error: 'Order not found.' };
+
+  // Prevent double-acceptance
+  if (target.orderStatus !== 'pending') {
+    return { ok: false, error: `Order ${orderId} has already been processed (${target.orderStatus}).` };
+  }
+
+  // Re-check stock for every item before deducting
+  const products = getProducts();
+  const deductions: Array<{
+    productId: string;
+    variantId: string;
+    sku: string;
+    qty: number;
+  }> = [];
+
+  for (const item of target.items) {
+    const prod = products.find((p) => p.id === item.productId);
+    if (!prod) {
+      return { ok: false, error: `Product not found: ${item.productName}` };
+    }
+    const variant =
+      prod.variants.find((v) => v.label === item.variant || v.id === item.variant) ||
+      prod.variants[0];
+    const available = variant ? Number(variant.stock) : Number(prod.stock);
+    const qty = Math.max(1, Number(item.qty || 1));
+    if (available < qty) {
+      return {
+        ok: false,
+        error: `Cannot accept: ${prod.name}${variant ? ` (${variant.label})` : ''} only has ${available} in stock (ordered ${qty}).`,
+      };
+    }
+    if (variant) {
+      deductions.push({
+        productId: prod.id,
+        variantId: variant.id,
+        sku: variant.sku,
+        qty,
+      });
+    }
+  }
+
+  // Deduct stock FIFO and write stock logs
+  for (const d of deductions) {
+    const res = deductStockFIFO(d.variantId, d.qty, target.id, d.productId, d.sku);
+    if (res.ok === false) {
+      return { ok: false, error: res.error };
+    }
+    addStockLog({
+      productId: d.productId,
+      variantId: d.variantId,
+      changeQuantity: -d.qty,
+      reason: 'order_accepted',
+      orderId: target.id,
+      userId,
+    });
+  }
+
+  const now = new Date().toISOString();
+  const acceptedOrder: ManagedOrder = {
+    ...target,
+    orderStatus: 'accepted',
+    acceptedBy: userId,
+    acceptedAt: now,
+    statusHistory: [
+      ...(target.statusHistory || []),
+      {
+        status: 'Accepted',
+        timestamp: now,
+        actor: userName,
+        note: 'Order accepted and stock deducted',
+      },
+    ],
+  };
+
+  const updated = orders.map((o) => (o.id === orderId ? acceptedOrder : o));
+  saveOnlineOrders(updated);
+  logActivity({
+    module: 'Orders',
+    action: `Accepted order ${orderId}`,
+    result: 'Success',
+    person: userName,
+  });
+  return { ok: true, order: acceptedOrder, orders: updated };
+}
+
+export function rejectOnlineOrder(
+  orderId: string,
+  reason: string,
+  userName: string
+): { ok: true; order: ManagedOrder; orders: ManagedOrder[] } | { ok: false; error: string } {
+  if (!reason.trim()) {
+    return { ok: false, error: 'Rejection reason is required.' };
+  }
+  const orders = getOnlineOrders();
+  const target = orders.find((o) => o.id === orderId);
+  if (!target) return { ok: false, error: 'Order not found.' };
+  if (target.orderStatus !== 'pending') {
+    return { ok: false, error: `Order ${orderId} has already been processed.` };
+  }
+
+  const now = new Date().toISOString();
+  const needsRefund = target.paymentStatus === 'paid';
+  const rejectedOrder: ManagedOrder = {
+    ...target,
+    orderStatus: 'rejected',
+    status: 'Cancelled',
+    rejectionReason: reason.trim(),
+    refundFlagged: needsRefund,
+    statusHistory: [
+      ...(target.statusHistory || []),
+      {
+        status: 'Rejected',
+        timestamp: now,
+        actor: userName,
+        note: needsRefund
+          ? `Rejected: ${reason.trim()} (Flagged for refund)`
+          : `Rejected: ${reason.trim()}`,
+      },
+    ],
+  };
+
+  const updated = orders.map((o) => (o.id === orderId ? rejectedOrder : o));
+  saveOnlineOrders(updated);
+  logActivity({
+    module: 'Orders',
+    action: `Rejected order ${orderId}`,
+    result: needsRefund ? 'Flagged for refund' : 'Success',
+    person: userName,
+  });
+  return { ok: true, order: rejectedOrder, orders: updated };
 }
 
 export function getOnlineOrderById(orderId: string): ManagedOrder | undefined {
@@ -305,40 +505,60 @@ export function switchOrderToCod(
 
 export function advanceOrderStatus(
   orderId: string,
-  payload?: { courier?: string; trackingNumber?: string }
+  payload?: { courier?: string; trackingNumber?: string; actor?: string }
 ): { ok: true; orders: ManagedOrder[] } | { ok: false; error: string } {
   const orders = getOnlineOrders();
   const target = orders.find((o) => o.id === orderId);
   if (!target) return { ok: false, error: 'Order not found.' };
 
   let nextStatus: OrderStatus = target.status;
-  if (target.status === 'Placed') nextStatus = 'Packed';
-  else if (target.status === 'Packed') {
+  let nextOrderStatus: FulfillmentStatus = target.orderStatus;
+
+  if (target.orderStatus === 'pending') {
+    return { ok: false, error: 'Accept the order first before preparing it.' };
+  } else if (target.orderStatus === 'accepted' || target.status === 'Placed') {
+    nextStatus = 'Packed';
+    nextOrderStatus = 'preparing';
+  } else if (target.orderStatus === 'preparing' || target.status === 'Packed') {
     if (!payload?.trackingNumber?.trim()) {
-      return { ok: false, error: 'Tracking number is required when marking an order Shipped.' };
+      return { ok: false, error: 'Tracking number is required when marking an order Ready / Out for Delivery.' };
     }
     nextStatus = 'Shipped';
-  } else if (target.status === 'Shipped') {
+    nextOrderStatus = 'ready_for_delivery';
+  } else if (target.orderStatus === 'ready_for_delivery' || target.status === 'Shipped') {
     nextStatus = 'Delivered';
+    nextOrderStatus = 'completed';
   } else {
     return { ok: false, error: 'Order cannot be advanced further.' };
   }
 
+  const now = new Date().toISOString();
   const updated = orders.map((o) =>
     o.id === orderId
       ? {
           ...o,
           status: nextStatus,
+          orderStatus: nextOrderStatus,
           courier: payload?.courier || o.courier,
           trackingNumber: payload?.trackingNumber?.trim() || o.trackingNumber,
+          statusHistory: [
+            ...(o.statusHistory || []),
+            {
+              status: nextOrderStatus,
+              timestamp: now,
+              actor: payload?.actor || 'Staff',
+              note: `Order moved to ${nextOrderStatus.replace(/_/g, ' ')}`,
+            },
+          ],
         }
       : o
   );
   saveOnlineOrders(updated);
   logActivity({
     module: 'Orders',
-    action: `Cancelled order ${orderId}`,
+    action: `Updated order ${orderId} to ${nextOrderStatus}`,
     result: 'Success',
+    person: payload?.actor || 'Staff',
   });
   return { ok: true, orders: updated };
 }
@@ -386,8 +606,19 @@ export function cancelOnlineOrder(
     return { ok: false, error: 'Cancellation reason is required.' };
   }
 
-  // Return stock to original batches
-  restoreBatchesForOrder(orderId);
+  // Only restore stock if the order had already been accepted (stock deducted)
+  if (target.orderStatus !== 'pending' && target.orderStatus !== 'rejected') {
+    restoreBatchesForOrder(orderId);
+    for (const item of target.items) {
+      addStockLog({
+        productId: item.productId,
+        changeQuantity: Math.max(1, Number(item.qty || 1)),
+        reason: 'order_cancelled',
+        orderId,
+        userId: actor,
+      });
+    }
+  }
 
   const historyEntry: StatusHistoryEntry = {
     status: 'Cancelled',
@@ -401,6 +632,7 @@ export function cancelOnlineOrder(
       ? {
           ...o,
           status: 'Cancelled' as const,
+          orderStatus: 'cancelled' as const,
           cancelReason: reason.trim(),
           statusHistory: [...(o.statusHistory || []), historyEntry],
         }

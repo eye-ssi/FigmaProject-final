@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { AdminSidebar } from './AdminSidebar';
@@ -16,14 +16,39 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showNotifs, setShowNotifs] = useState(false);
+  const [liveTick, setLiveTick] = useState(0);
+  const [newOrderToast, setNewOrderToast] = useState('');
+  const prevPendingRef = useRef<number>(
+    getOnlineOrders().filter((o) => o.orderStatus === 'pending').length
+  );
 
   useEffect(() => {
     checkAndRunScheduledSync();
     const timer = setInterval(checkAndRunScheduledSync, 60000);
-    return () => clearInterval(timer);
+    const poll = setInterval(() => {
+      const pendingCount = getOnlineOrders().filter((o) => o.orderStatus === 'pending').length;
+      if (pendingCount > prevPendingRef.current) {
+        setNewOrderToast(`New customer order received (${pendingCount} pending)`);
+        setTimeout(() => setNewOrderToast(''), 5000);
+      }
+      prevPendingRef.current = pendingCount;
+      setLiveTick((t) => t + 1);
+    }, 5000);
+    const onStorage = () => setLiveTick((t) => t + 1);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      clearInterval(timer);
+      clearInterval(poll);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
-  const alerts = useMemo(() => getBellNotifications(), []);
+  const alerts = useMemo(() => getBellNotifications(), [liveTick]);
+  const pendingOrders = useMemo(
+    () => getOnlineOrders().filter((o) => o.orderStatus === 'pending'),
+    [liveTick]
+  );
+  const totalBellCount = alerts.length + pendingOrders.length;
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -117,8 +142,10 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               aria-label="Notifications"
             >
               <Bell className="w-5 h-5" strokeWidth={1.75} />
-              {alerts.length > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500" />
+              {totalBellCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                  {totalBellCount}
+                </span>
               )}
             </button>
 
@@ -126,7 +153,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               <div className="absolute right-0 mt-2 w-80 bg-white border border-[#EBE5DF] rounded-2xl shadow-xl z-40 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                    Low-Stock Alerts ({alerts.length})
+                    New Orders ({pendingOrders.length})
                   </h4>
                   <button
                     onClick={() => setShowNotifs(false)}
@@ -134,6 +161,34 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                   >
                     Close
                   </button>
+                </div>
+                {pendingOrders.length === 0 ? (
+                  <p className="text-xs text-stone-400">No pending incoming orders.</p>
+                ) : (
+                  <div className="max-h-40 overflow-y-auto divide-y divide-stone-100">
+                    {pendingOrders.slice(0, 5).map((o) => (
+                      <Link
+                        key={o.id}
+                        to="/admin/incoming-orders"
+                        onClick={() => setShowNotifs(false)}
+                        className="py-2 text-xs flex justify-between gap-2 hover:bg-[#FAF7F2] px-1 rounded"
+                      >
+                        <div>
+                          <p className="font-mono font-bold text-[#221C1A]">{o.id}</p>
+                          <p className="text-[11px] text-stone-500">{o.customerName}</p>
+                        </div>
+                        <span className="font-bold text-[#B86544]">
+                          ₱{o.total.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-stone-100 flex items-center justify-between">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                    Low-Stock Alerts ({alerts.length})
+                  </h4>
                 </div>
                 {alerts.length === 0 ? (
                   <p className="text-xs text-stone-400 py-2">All variants are in stock.</p>
@@ -176,7 +231,20 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-6 overflow-auto">{children}</main>
+        <main className="flex-1 p-6 overflow-auto">
+          {newOrderToast && (
+            <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 flex items-center justify-between text-xs font-semibold text-amber-900">
+              <span>{newOrderToast}</span>
+              <Link
+                to="/admin/incoming-orders"
+                className="underline text-[#B86544] font-bold"
+              >
+                View Incoming Orders
+              </Link>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -27,8 +27,20 @@ export function ShopHome() {
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [productsTick, setProductsTick] = useState(0);
 
-  const { addToCart } = useCart();
+  const { addToCart, items: cartItems } = useCart();
+
+  // Auto-refresh product stock every 5s and on cross-tab storage changes
+  useEffect(() => {
+    const refresh = () => setProductsTick((t) => t + 1);
+    const interval = setInterval(refresh, 5000);
+    window.addEventListener('storage', refresh);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
 
   // Sync category and sort params
   useEffect(() => {
@@ -101,7 +113,7 @@ export function ShopHome() {
       return [...list].sort((a, b) => b.price - a.price);
     }
     return list;
-  }, [activeTab, queryParam, concern, sortBy, brandParam, activeBrand]);
+  }, [activeTab, queryParam, concern, sortBy, brandParam, activeBrand, productsTick]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
   const currentPage = Math.min(pageParam, totalPages);
@@ -130,6 +142,12 @@ export function ShopHome() {
 
   const handleConfirmVariantAdd = () => {
     if (!variantModalProduct || !selectedVariant) return;
+    if (selectedVariant.stock <= 0) return;
+    const inCartQty =
+      cartItems.find(
+        (i) => i.productId === variantModalProduct.id && i.variantId === selectedVariant.id
+      )?.quantity || 0;
+    if (inCartQty >= selectedVariant.stock) return;
     addToCart(variantModalProduct, selectedVariant, 1);
     setAddedId(variantModalProduct.id);
     setVariantModalProduct(null);
@@ -271,6 +289,9 @@ export function ShopHome() {
                       <p className="text-xs text-stone-400 mt-0.5">
                         {product.weight}
                       </p>
+                      <p className={`text-[11px] font-semibold mt-1 ${product.stock <= 0 ? 'text-red-600' : 'text-stone-500'}`}>
+                        {product.stock <= 0 ? 'Out of Stock' : `${product.stock} in stock`}
+                      </p>
                     </div>
                   </Link>
 
@@ -285,11 +306,18 @@ export function ShopHome() {
 
                     <button
                       onClick={(e) => handleAdd(product, e)}
-                      className={`border border-[#C88A75] text-[#A25034] hover:bg-[#FAF2EF] active:scale-95 rounded-lg px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-all ${
-                        addedId === product.id ? 'bg-[#FAF2EF] text-emerald-700 border-emerald-400' : ''
+                      disabled={product.stock <= 0}
+                      className={`border rounded-lg px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-all ${
+                        product.stock <= 0
+                          ? 'border-stone-200 text-stone-400 bg-stone-50 cursor-not-allowed'
+                          : addedId === product.id
+                            ? 'border-emerald-400 bg-[#FAF2EF] text-emerald-700'
+                            : 'border-[#C88A75] text-[#A25034] hover:bg-[#FAF2EF] active:scale-95'
                       }`}
                     >
-                      {addedId === product.id ? (
+                      {product.stock <= 0 ? (
+                        <>Out of Stock</>
+                      ) : addedId === product.id ? (
                         <>✓ Added</>
                       ) : (
                         <>

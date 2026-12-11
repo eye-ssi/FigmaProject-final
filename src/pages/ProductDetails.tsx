@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
@@ -10,11 +10,22 @@ import { JacohLogo } from '@/components/JacohLogo';
 export function ProductDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, items: cartItems } = useCart();
+  const [stockTick, setStockTick] = useState(0);
+
+  useEffect(() => {
+    const refresh = () => setStockTick((t) => t + 1);
+    const interval = setInterval(refresh, 5000);
+    window.addEventListener('storage', refresh);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
 
   const product = useMemo(() => {
     return getProducts().find((p) => p.id === id);
-  }, [id]);
+  }, [id, stockTick]);
 
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(() => {
     return product && product.variants.length > 0 ? product.variants[0] : undefined;
@@ -225,14 +236,15 @@ export function ProductDetails() {
                       {quantity}
                     </span>
                     <button
-                      onClick={() => setQuantity((q) => Math.min(currentStock, q + 1))}
-                      className="px-3 py-1.5 text-stone-600 hover:bg-stone-200 text-sm font-bold"
+                      onClick={() => setQuantity((q) => Math.min(Math.max(1, currentStock), q + 1))}
+                      disabled={currentStock <= 0 || quantity >= currentStock}
+                      className="px-3 py-1.5 text-stone-600 hover:bg-stone-200 text-sm font-bold disabled:opacity-40"
                     >
                       +
                     </button>
                   </div>
-                  <span className="text-xs text-stone-400">
-                    {currentStock > 0 ? `${currentStock} in stock` : 'Out of stock'}
+                  <span className={`text-xs font-semibold ${currentStock > 0 ? 'text-stone-500' : 'text-red-600'}`}>
+                    {currentStock > 0 ? `${currentStock} in stock` : 'Out of Stock'}
                   </span>
                 </div>
               </div>
@@ -240,15 +252,24 @@ export function ProductDetails() {
               {/* Action Buttons */}
               <div className="pt-6 flex flex-col sm:flex-row gap-3">
                 <button
-                  onClick={handleAddToCart}
+                  onClick={() => {
+                    const inCart =
+                      cartItems.find(
+                        (i) => i.productId === product.id && i.variantId === selectedVariant?.id
+                      )?.quantity || 0;
+                    if (currentStock <= 0 || inCart + quantity > currentStock) return;
+                    handleAddToCart();
+                  }}
                   disabled={currentStock <= 0}
-                  className={`flex-1 py-3.5 px-6 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 border ${
+                  className={`flex-1 py-3.5 px-6 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 border disabled:opacity-40 disabled:cursor-not-allowed ${
                     justAdded
                       ? 'bg-emerald-600 text-white border-emerald-600'
                       : 'border-[#B86544] text-[#B86544] hover:bg-[#FAF2EF]'
                   }`}
                 >
-                  {justAdded ? (
+                  {currentStock <= 0 ? (
+                    <>Out of Stock</>
+                  ) : justAdded ? (
                     <>✓ Added to Bag</>
                   ) : (
                     <>

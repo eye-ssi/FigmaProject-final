@@ -64,7 +64,7 @@ export function Checkout() {
         price: i.price,
       }));
 
-      createOnlineOrder({
+      const orderRes = createOnlineOrder({
         id: generatedOrderId,
         customerId: customer?.id || `cust-${Date.now()}`,
         customerName: formData.fullName.trim(),
@@ -83,6 +83,11 @@ export function Checkout() {
         trackingNumber: '',
         createdAt: new Date().toISOString(),
       });
+
+      if (orderRes.ok === false) {
+        setErrors((prev) => ({ ...prev, submit: orderRes.error }));
+        return;
+      }
 
       clearCart();
 
@@ -454,6 +459,12 @@ export function Checkout() {
                   </span>
                 </div>
               </div>
+
+              {errors.submit && (
+                <p className="mt-4 text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">
+                  {errors.submit}
+                </p>
+              )}
 
               <button
                 type="submit"
