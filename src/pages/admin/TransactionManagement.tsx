@@ -1,3 +1,4 @@
+import { StoreAccess, useStoreInbox } from '@/lib/useStoreInbox';
 import { useState, useMemo } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { getStoreSettings } from '@/lib/storeSettings';
@@ -20,6 +21,7 @@ const STATUS_BADGE: Record<OrderStatus, string> = {
 };
 
 export function TransactionManagement() {
+  const inbox = useStoreInbox();
   const couriers = getStoreSettings().couriers;
   const [orders, setOrders] = useState<ManagedOrder[]>(() => getOnlineOrders());
 
@@ -132,6 +134,18 @@ export function TransactionManagement() {
           </div>
         )}
 
+        <section className="rounded-xl border bg-white p-4 space-y-2">
+          <h2 className="font-semibold">Live storefront orders</h2>
+          <StoreAccess state={inbox.state} />
+          {!inbox.state && !inbox.orders.length && <p>No storefront orders yet.</p>}
+          {inbox.orders.filter(o => !search || (o.id+' '+o.customerName).toLowerCase().includes(search.toLowerCase())).map(o => (
+            <div className="border-t py-2" key={o.id}><strong>{o.customerName}</strong> · ₱{o.total.toLocaleString()} · {o.status}
+              <p>{o.id} · {o.deliveryAddress}</p>
+              <p>{o.items.map(i => i.qty+' × '+i.productName).join(', ')}</p>
+            </div>
+          ))}
+        </section>
+        <h2 className="font-semibold">Orders saved in this browser</h2>
         {/* Filters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <input
