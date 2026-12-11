@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabase';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
@@ -54,21 +55,28 @@ export function Checkout() {
     return Object.keys(errs).length === 0;
   };
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (isSubmitting || !validate()) return;
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const generatedOrderId = `SC-${Math.floor(100000 + Math.random() * 900000)}`;
-      setOrderSuccess({
-        orderId: generatedOrderId,
-        total: totalPrice,
-        address: `${formData.address}, ${formData.city}`,
+    try {
+      if (!supabase) throw new Error('Store database unavailable');
+      const orderId = 'SC-' + crypto.randomUUID();
+      const address = [formData.address, formData.barangay, formData.city, formData.province, formData.postalCode].filter(Boolean).join(', ');
+      const { error } = await supabase.rpc('submit_store_order', {
+        order_id: orderId, buyer: formData.fullName.trim(), email_address: formData.email.trim(),
+        phone_number: formData.phone.trim(), address_text: address, reference_text: formData.gcashRef.trim(),
+        lines: items.map(i => ({ productId: i.productId, productName: i.productName, variant: i.variantLabel || 'Standard', qty: i.quantity, price: i.price })),
       });
+      if (error) throw error;
+      setOrderSuccess({ orderId, total: totalPrice, address });
       clearCart();
+    } catch {
+      setErrors({ submit: 'Order confirmation failed. Your cart has been kept. Please contact the store before retrying.' });
+    } finally {
       setIsSubmitting(false);
-    }, 1200);
+    }
   };
 
   if (items.length === 0 && !orderSuccess) {
@@ -103,6 +111,7 @@ export function Checkout() {
           Complete delivery information and submit GCash payment details.
         </p>
 
+        {errors.submit && <p role="alert">{errors.submit}</p>}
         <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column */}
           <div className="lg:col-span-2 space-y-6">
