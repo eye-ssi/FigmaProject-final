@@ -16,6 +16,7 @@ export interface ManagedProduct extends Omit<Product, 'variants'> {
 const STORAGE_KEY = 'strand_products';
 
 function migrateProduct(p: Product, index: number): ManagedProduct {
+  const base = mockProducts.find((m) => m.id === p.id);
   const existingVariants = Array.isArray(p.variants) ? p.variants : [];
   const migratedVariants: ManagedVariant[] =
     existingVariants.length > 0
@@ -41,6 +42,8 @@ function migrateProduct(p: Product, index: number): ManagedProduct {
 
   return {
     ...p,
+    brand: p.brand || base?.brand,
+    ingredients: p.ingredients ?? base?.ingredients,
     price: startingPrice,
     stock: totalStock,
     hasVariants: migratedVariants.length > 1 || Boolean(p.hasVariants),
