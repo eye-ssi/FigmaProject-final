@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/((?!assets/|products/).*)",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/",
