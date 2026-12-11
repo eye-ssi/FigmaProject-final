@@ -344,7 +344,7 @@ export function AddEditProduct() {
                     )}
                   </div>
                   <input
-                    type="url"
+                    type="text"
                     value={url}
                     onChange={(e) => handleUpdateImageUrl(index, e.target.value)}
                     placeholder="https://images.example.com/product.jpg"
