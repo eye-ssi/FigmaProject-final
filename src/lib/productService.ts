@@ -69,7 +69,9 @@ export function getProducts(): ManagedProduct[] {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
       return migrated;
     }
-    const parsed = JSON.parse(raw) as ManagedProduct[];
+    const parsed = (JSON.parse(raw) as ManagedProduct[]).map((p, i) =>
+      migrateProduct(p, i)
+    );
     const existingIds = new Set(parsed.map((p) => p.id));
     const missing = mockProducts
       .filter((p) => !existingIds.has(p.id))
