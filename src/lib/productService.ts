@@ -76,6 +76,8 @@ function migrateProduct(p: Product, index: number): ManagedProduct {
   };
 }
 
+const REMOVED_SEED_IDS = new Set(['prod-042', 'prod-045']);
+
 export function getProducts(): ManagedProduct[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -84,9 +86,9 @@ export function getProducts(): ManagedProduct[] {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
       return migrated;
     }
-    const parsed = (JSON.parse(raw) as ManagedProduct[]).map((p, i) =>
-      migrateProduct(p, i)
-    );
+    const parsed = (JSON.parse(raw) as ManagedProduct[])
+      .filter((p) => !REMOVED_SEED_IDS.has(p.id))
+      .map((p, i) => migrateProduct(p, i));
     const existingIds = new Set(parsed.map((p) => p.id));
     const missing = mockProducts
       .filter((p) => !existingIds.has(p.id))

@@ -791,27 +791,7 @@ export const mockProducts: Product[] = [
     weight: '300ml',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
-    variants: [],
-  },
-  {
-    id: 'prod-042',
-    name: 'Argila Amazonia Smooth-Prolonging Mask',
-    brand: 'Argila Amazonia',
-    description: `Enriched with white clay and natural murumuru oil, the Argila Smooth-Prolonging Mask reconstructs hair from the inside out. It improves hair vitality, intensifies softness, and reduces frizz. The mask acts gradually, extending the duration of the straightening treatment.
-
-Prolong Your Treatment
-Part of the special home care line specially formulated to extend the life of your Argila smoothing treatment. Best used as aftercare for Argila Amazonia Unidose Smoothing Kit.
-Argila Amazonia is a revolutionary hair-straightening system that provides long-lasting results. Using all natural ingredients from the Amazon, such as white clay and murumuru oil, Argila Amazonia leaves hair smooth, shiny and silky soft.
-All Argila Amazonia products are formulated free of formaldehyde, parabens, ammonia or any other chemical that could be considered harmful.`,
-    ingredients: 'Aqua, Cetearyl, Alcohol, Peg -90M, Propylene Glycol, Paraffinum, Liquidium, Astrocaryum Murumuru seed butter, Hydrolyzed Keratin, Creatine Guar, Hydroxypropyltriminium Chloride, Phenoxytamol, Parfum, Kaolin, Caprylyl Glycol, Benhentrimonium Chloride, Dissodium Edta, Octadecyl, Di-Y-Butyl, Hydroxyhydrocinnamate, Lactic acid, Lonalol, CI 19140.',
-    category: 'Conditioner',
-    price: 2990.00,
-    sku: 'STR-CD-007',
-    weight: '',
-    stock: 0,
-    hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/argila-smooth-prolonging-shampoo.jpg'],
     variants: [],
   },
   {
@@ -831,7 +811,7 @@ All Argila Amazonia products are formulated free of formaldehyde, parabens, ammo
     weight: '',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/argila-murumuru-sealer-spray.jpg'],
     variants: [],
   },
   {
@@ -857,27 +837,7 @@ Aqua, Cetearyl, Alcohol, Peg -90M, Propylene Glycol, Paraffinum, Liquidium, Astr
     weight: '',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
-    variants: [],
-  },
-  {
-    id: 'prod-045',
-    name: 'Argila Amazonia Murumuru Sealer Protecting Spray 100ml',
-    brand: 'Argila Amazonia',
-    description: `This heat-activated leave-in harnesses the power of Amazon murumuru oil to naturally strengthen the lipid barrier of the hair, which helps keep Argila Amazonia treated hair smooth and supple. The Argila Murumuru Sealer Protecting Spray 100ml also provides hydration, while protecting hair from environmental damage.
-
-Prolong Your Treatment
-Part of the special home care line specially formulated to extend the life of your Argila smoothing treatment. Best used as aftercare for Argila Amazonia Unidose Smoothing Kit.
-Argila Amazonia is a revolutionary hair-straightening system that provides long-lasting results. Using all natural ingredients from the Amazon, such as white clay and murumuru oil, Argila Amazonia leaves hair smooth, shiny and silky soft.
-All Argila Amazonia products are formulated free of formaldehyde, parabens, ammonia or any other chemical that could be considered harmful.`,
-    ingredients: 'Aqua, Glycerin, Allum Cepa extract, Propylene Glycol, Astrocaryum murmur seed butter, Urea, Parfum Amodimethicone, Phenoxythenanol, Kaolin, Caprylyl Glycol, C11-15 Pareth-7, Laureth-9, Trideceth-12 Dissodium Edta, Methylisothiazolinone, Benzyl Salicytate, Hexyl Cinnamal, Limonene, Linalool.',
-    category: 'Styling',
-    price: 1195.00,
-    sku: 'STR-ST-015',
-    weight: '100ml',
-    stock: 0,
-    hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/argila-shampoo-mask-duo.jpg'],
     variants: [],
   },
   {
@@ -897,7 +857,7 @@ All Argila Amazonia products are formulated free of formaldehyde, parabens, ammo
     weight: '1000ml',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/argila-smooth-prolonging-mask-1000ml.jpg'],
     variants: [],
   },
   {
