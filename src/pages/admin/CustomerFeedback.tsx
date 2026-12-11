@@ -1,38 +1,39 @@
+import { StoreAccess, useStoreInbox } from '@/lib/useStoreInbox';
+import { supabase } from '@/lib/supabase';
 import { useState } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { useAuth } from '@/context/AuthContext';
 import {
   CustomerInquiry,
   CustomerReview,
-  getInquiries,
   getReviews,
-  replyToInquiry,
 } from '@/lib/feedbackService';
 
 export function CustomerFeedback() {
-  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'inquiries' | 'reviews'>('inquiries');
-  const [inquiries, setInquiries] = useState<CustomerInquiry[]>(() => getInquiries());
+  const { inquiries, state, refresh } = useStoreInbox();
+  const [replyError, setReplyError] = useState('');
   const [reviews] = useState<CustomerReview[]>(() => getReviews());
 
   const [replyTarget, setReplyTarget] = useState<CustomerInquiry | null>(null);
   const [replyText, setReplyText] = useState('');
 
-  const handleSendReply = (e: React.FormEvent) => {
+  const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!replyTarget || !replyText.trim()) return;
-    const updated = replyToInquiry(
-      replyTarget.id,
-      replyText,
-      user?.name || user?.email || 'Owner'
-    );
-    setInquiries(updated);
+    if (!supabase) return;
+    const { error } = await supabase.rpc('portal_reply', {
+      token: sessionStorage.getItem('store_session'), inquiry_id: replyTarget.id, reply: replyText.trim()
+    });
+    if (error) { setReplyError('Reply could not be saved. Refresh and try again.'); return; }
+    setReplyError('');
+    await refresh();
     setReplyTarget(null);
     setReplyText('');
   };
 
   return (
     <AdminLayout>
+      <StoreAccess state={state} />{replyError && <p role="alert">{replyError}</p>}
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-serif font-bold text-[#221C1A]">Customer Feedback</h1>
