@@ -974,7 +974,7 @@ The BaByliss Ultra Curl Styler 25mm is a high technology tool and perfectly suit
     weight: '350ml',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/brazilian-blowout-shampoo.jpg'],
     variants: [],
   },
   {
@@ -1006,7 +1006,7 @@ An exclusive Brazilian Super-Nutrient Complex fortifies and repairs the hair whi
     weight: '100ml',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/brazilian-blowout-dry-oil.jpg'],
     variants: [],
   },
   {
@@ -1022,7 +1022,7 @@ An exclusive Brazilian Super-Nutrient Complex fortifies and repairs the hair whi
     weight: '100ml',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/brazilian-blowout-ionic-bonding-spray.jpg'],
     variants: [],
   },
   {
@@ -1038,7 +1038,7 @@ An exclusive Brazilian Super-Nutrient Complex reconstructs and strengthens damag
     weight: '240ml',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/brazilian-blowout-thermal-balm.jpg'],
     variants: [],
   },
   {
@@ -1054,7 +1054,7 @@ An exclusive Brazilian Super-Nutrient Complex infuses the hair with a rich sourc
     weight: '240ml',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/brazilian-blowout-smoothing-serum.jpg'],
     variants: [],
   },
   {
@@ -1070,7 +1070,7 @@ This complex repairs and fortifies the hair while eliminating frizz, promoting s
     weight: '240ml',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/brazilian-blowout-deep-masque.jpg'],
     variants: [],
   },
   {
@@ -1093,7 +1093,7 @@ Water (Aqua), Cetearyl Alcohol, Behentrimonium Chloride, Dimethicone, Amodimethi
     weight: '',
     stock: 0,
     hasVariants: false,
-    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    images: ['/products/brazilian-blowout-duo.jpg'],
     variants: [],
   },
   {
