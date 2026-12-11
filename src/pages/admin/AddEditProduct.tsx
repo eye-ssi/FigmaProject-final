@@ -152,10 +152,13 @@ export function AddEditProduct() {
       }
     }
 
+    const existing = isEditing && id ? getProductById(id) : undefined;
     const saved: ManagedProduct = {
       id: isEditing && id ? id : `prod-${Date.now()}`,
       name: formData.name.trim(),
+      brand: existing?.brand,
       description: formData.description.trim(),
+      ingredients: existing?.ingredients,
       category: formData.category as ManagedProduct['category'],
       price: Math.min(...variants.map((v) => Number(v.price))),
       costPrice: Number(formData.costPrice),
@@ -166,7 +169,7 @@ export function AddEditProduct() {
       images: imageUrls.filter((u) => u.trim()),
       stock: variants.reduce((sum, v) => sum + Number(v.stock), 0),
       hasVariants: variants.length > 1,
-      createdAt: new Date().toISOString(),
+      createdAt: existing?.createdAt || new Date().toISOString(),
       variants,
     };
 
