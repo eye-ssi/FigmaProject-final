@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { mockProducts, ProductVariant } from '@/lib/mockData';
 import { useCart } from '@/context/CartContext';
@@ -20,6 +21,8 @@ export function ProductDetails() {
 
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
+  const [ingExpanded, setIngExpanded] = useState(false);
 
   if (!product) {
     return (
@@ -72,6 +75,24 @@ export function ProductDetails() {
         </nav>
 
         <div className="bg-white rounded-2xl border border-[#EBE5DF] p-6 sm:p-10 shadow-sm">
+          <div className="mb-3">
+            <button
+              type="button"
+              aria-label="Go back"
+              onClick={() => {
+                if (window.history.length > 1) {
+                  navigate(-1);
+                } else {
+                  navigate(`/shop?cat=${encodeURIComponent(product.category)}`);
+                }
+              }}
+              className="inline-flex items-center gap-1 min-w-[40px] min-h-[40px] px-2.5 py-2 -ml-2.5 rounded-full text-xs font-medium text-[#221C1A]/80 hover:text-[#221C1A] hover:bg-[#FAF7F2] focus:outline-none focus:ring-2 focus:ring-[#B86544] transition-colors"
+            >
+              <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+              <span>Back</span>
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             
             {/* Left: Product Image */}
@@ -115,17 +136,39 @@ export function ProductDetails() {
                   <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">
                     About this formula
                   </h3>
-                  <p className="text-sm text-stone-600 leading-relaxed">
-                    {product.description}
+                  <p className="text-sm text-stone-600 leading-relaxed whitespace-pre-line">
+                    {descExpanded || product.description.length <= 220
+                      ? product.description
+                      : `${product.description.slice(0, 220).trimEnd()}...`}
                   </p>
+                  {product.description.length > 220 && (
+                    <button
+                      type="button"
+                      onClick={() => setDescExpanded((prev) => !prev)}
+                      className="mt-1.5 text-xs font-semibold text-[#B86544] hover:underline"
+                    >
+                      {descExpanded ? 'Show less' : 'Read more'}
+                    </button>
+                  )}
                   {product.ingredients && (
                     <div className="mt-4">
                       <h4 className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
                         {product.category === 'Tools' ? 'Materials' : 'Ingredients'}
                       </h4>
-                      <p className="text-xs text-stone-500 leading-relaxed">
-                        {product.ingredients}
+                      <p className="text-xs text-stone-500 leading-relaxed whitespace-pre-line">
+                        {ingExpanded || product.ingredients.length <= 180
+                          ? product.ingredients
+                          : `${product.ingredients.slice(0, 180).trimEnd()}...`}
                       </p>
+                      {product.ingredients.length > 180 && (
+                        <button
+                          type="button"
+                          onClick={() => setIngExpanded((prev) => !prev)}
+                          className="mt-1 text-xs font-semibold text-[#B86544] hover:underline"
+                        >
+                          {ingExpanded ? 'Show less' : 'Read more'}
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

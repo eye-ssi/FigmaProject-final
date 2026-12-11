@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { PH_LOCATIONS } from '@/lib/phLocations';
+import { createOnlineOrder } from '@/lib/orderService';
 import { useCart } from '@/context/CartContext';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { JacohLogo, JacohTulipIcon } from '@/components/JacohLogo';
@@ -61,10 +62,31 @@ export function Checkout() {
     setIsSubmitting(true);
     setTimeout(() => {
       const generatedOrderId = `SC-${Math.floor(100000 + Math.random() * 900000)}`;
+      const fullAddress = `${formData.address}, ${formData.barangay ? formData.barangay + ', ' : ''}${formData.city}${formData.province ? ', ' + formData.province : ''}`;
+      createOnlineOrder({
+        id: generatedOrderId,
+        customerId: customer?.id || `cust-${Date.now()}`,
+        customerName: formData.fullName.trim(),
+        items: items.map((i) => ({
+          productId: i.productId,
+          productName: i.productName,
+          variant: i.variantLabel || 'Standard',
+          qty: i.quantity,
+          price: i.price,
+        })),
+        subtotal: totalPrice,
+        total: totalPrice,
+        paymentMethod: 'GCash',
+        gcashRef: formData.gcashRef.trim(),
+        deliveryAddress: fullAddress,
+        courier: 'J&T Express',
+        trackingNumber: '',
+        createdAt: new Date().toISOString(),
+      });
       setOrderSuccess({
         orderId: generatedOrderId,
         total: totalPrice,
-        address: `${formData.address}, ${formData.city}`,
+        address: fullAddress,
       });
       clearCart();
       setIsSubmitting(false);

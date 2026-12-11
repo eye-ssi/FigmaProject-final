@@ -1,11 +1,15 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
+import { getPortalUsers } from '@/lib/usersService';
+import { logActivity } from '@/lib/activityService';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
+
+export type AdminRole = 'owner' | 'staff';
 
 export type AdminUser = {
   email: string;
   name: string;
-  role: string;
+  role: AdminRole;
 };
 
 type AuthContextType = {
@@ -15,14 +19,12 @@ type AuthContextType = {
   isAuthenticated: boolean;
 };
 
-// ─── Hardcoded Admin Credentials ─────────────────────────────────────────────
-
-const ADMINS: Array<{ email: string; password: string; name: string; role: string }> = [
-  { email: 'admin@jacoh.com', password: 'admin123', name: 'Admin', role: 'admin' },
-  { email: 'manager@jacoh.com', password: 'manager123', name: 'Manager', role: 'manager' },
-];
-
 const STORAGE_KEY = 'strand_admin';
+
+function normalizeRole(role: string): AdminRole {
+  if (role === 'owner' || role === 'admin') return 'owner';
+  return 'staff';
+}
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 
@@ -43,8 +45,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        const parsed: AdminUser = JSON.parse(stored);
-        setUser(parsed);
+        const parsed = JSON.parse(stored);
+        setUser({
+          email: parsed.email,
+          name: parsed.name,
+          role: normalizeRole(parsed.role),
+        });
       }
     } catch {
       localStorage.removeItem(STORAGE_KEY);
@@ -52,24 +58,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = (email: string, password: string): boolean => {
-    const match = ADMINS.find(
-      (a) => a.email === email.trim().toLowerCase() && a.password === password
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Check portal users (Owner & Staff) from usersService
+    const portalUsers = getPortalUsers();
+    const portalMatch = portalUsers.find(
+      (u) =>
+        u.email.trim().toLowerCase() === normalizedEmail &&
+        u.password === password
     );
 
-    if (!match) return false;
+    if (portalMatch) {
+      if (portalMatch.status === 'Inactive') {
+        return false;
+      }
+      const adminUser: AdminUser = {
+        email: portalMatch.email,
+        name: portalMatch.name,
+        role: normalizeRole(portalMatch.role),
+      };
+      setUser(adminUser);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(adminUser));
+      logActivity({
+        module: 'Login',
+        action: 'Signed in to portal',
+        result: 'Success',
+        person: adminUser.name,
+        role: adminUser.role === 'owner' ? 'Owner' : 'Staff',
+      });
+      return true;
+    }
 
-    const adminUser: AdminUser = {
-      email: match.email,
-      name: match.name,
-      role: match.role,
-    };
-
-    setUser(adminUser);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(adminUser));
-    return true;
+    return false;
   };
 
   const logout = (): void => {
+    if (user) {
+      logActivity({
+        module: 'Login',
+        action: 'Signed out of portal',
+        result: 'Success',
+        person: user.name,
+        role: user.role === 'owner' ? 'Owner' : 'Staff',
+      });
+    }
     setUser(null);
     localStorage.removeItem(STORAGE_KEY);
   };
@@ -88,12 +120,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
-// ─── Hook ─────────────────────────────────────────────────────────────────────
+// ─── Hook ────────────────────────────────────────────────────────────────────
 
 export const useAuth = (): AuthContextType => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
+  return useContext(AuthContext);
 };

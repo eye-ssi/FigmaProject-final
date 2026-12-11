@@ -1,13 +1,185 @@
+import { useState, useMemo, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bell } from 'lucide-react';
 import { AdminSidebar } from './AdminSidebar';
+import { useAuth } from '@/context/AuthContext';
+import { getProducts } from '@/lib/productService';
+import { getOnlineOrders } from '@/lib/orderService';
+import { getCustomers } from '@/lib/customerService';
+import { checkAndRunScheduledSync } from '@/lib/dailySyncService';
+import { getBellNotifications } from '@/lib/alertsService';
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const isOwner = user?.role === 'owner';
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showNotifs, setShowNotifs] = useState(false);
+
+  useEffect(() => {
+    checkAndRunScheduledSync();
+    const timer = setInterval(checkAndRunScheduledSync, 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const alerts = useMemo(() => getBellNotifications(), []);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const results: Array<{ type: string; label: string; sub: string; href: string }> = [];
+
+    for (const p of getProducts()) {
+      if (p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)) {
+        results.push({
+          type: 'Product',
+          label: p.name,
+          sub: p.sku,
+          href: '/admin/products',
+        });
+      }
+    }
+    for (const o of getOnlineOrders()) {
+      if (o.id.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q)) {
+        results.push({
+          type: 'Order',
+          label: o.id,
+          sub: `${o.customerName} · ${o.status}`,
+          href: '/admin/transactions',
+        });
+      }
+    }
+    if (isOwner) {
+      for (const c of getCustomers()) {
+        if (c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)) {
+          results.push({
+            type: 'Customer',
+            label: c.name,
+            sub: c.email || c.phone,
+            href: '/admin/customers',
+          });
+        }
+      }
+    }
+    return results.slice(0, 8);
+  }, [searchQuery, isOwner]);
+
   return (
     <div className="flex min-h-screen bg-gray-50">
       <AdminSidebar />
-      <main className="flex-1 p-6 overflow-auto">{children}</main>
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Bar */}
+        <header className="bg-white border-b border-[#EBE5DF] px-6 py-3 flex items-center justify-between gap-4">
+          {/* Global Search */}
+          <div className="relative flex-1 max-w-md">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                isOwner
+                  ? 'Search products, orders, customers...'
+                  : 'Search products, orders...'
+              }
+              className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] bg-[#FAF7F2]/60 text-xs focus:outline-none focus:ring-1 focus:ring-[#B86544]"
+            />
+            {searchResults.length > 0 && (
+              <div className="absolute left-0 right-0 mt-1 bg-white border border-[#EBE5DF] rounded-xl shadow-lg z-40 overflow-hidden">
+                {searchResults.map((r, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      navigate(r.href);
+                    }}
+                    className="w-full text-left px-3.5 py-2 hover:bg-[#FAF7F2] flex items-center justify-between text-xs border-b border-stone-100 last:border-0"
+                  >
+                    <div>
+                      <span className="font-semibold text-[#221C1A]">{r.label}</span>
+                      <span className="text-stone-400 ml-2">{r.sub}</span>
+                    </div>
+                    <span className="text-[10px] font-bold uppercase text-[#B86544]">{r.type}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Notification Bell & User Menu */}
+          <div className="flex items-center gap-3">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowNotifs((v) => !v)}
+              className="relative p-2 rounded-xl border border-[#EBE5DF] hover:bg-[#FAF7F2] text-stone-600"
+              aria-label="Notifications"
+            >
+              <Bell className="w-5 h-5" strokeWidth={1.75} />
+              {alerts.length > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500" />
+              )}
+            </button>
+
+            {showNotifs && (
+              <div className="absolute right-0 mt-2 w-80 bg-white border border-[#EBE5DF] rounded-2xl shadow-xl z-40 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                    Low-Stock Alerts ({alerts.length})
+                  </h4>
+                  <button
+                    onClick={() => setShowNotifs(false)}
+                    className="text-xs text-stone-400 hover:text-stone-700"
+                  >
+                    Close
+                  </button>
+                </div>
+                {alerts.length === 0 ? (
+                  <p className="text-xs text-stone-400 py-2">All variants are in stock.</p>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto divide-y divide-stone-100">
+                    {alerts.map((a) => (
+                      <div key={a.id} className="py-2 text-xs flex justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-[#221C1A]">{a.productName}</p>
+                          <p className="text-[11px] text-stone-500">
+                            {a.variantLabel} · {a.supplierName}
+                          </p>
+                        </div>
+                        <span
+                          className={`self-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            a.remainingQty === 0
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {a.remainingQty === 0 ? 'Out of Stock' : `${a.remainingQty} left`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <Link
+            to="/admin/settings"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[#EBE5DF] hover:bg-[#FAF7F2] text-xs font-semibold text-[#221C1A]"
+          >
+            <span className="w-5 h-5 rounded-full bg-[#B86544] text-white flex items-center justify-center text-[10px] font-bold">
+              {(user?.name || 'U').charAt(0).toUpperCase()}
+            </span>
+            <span>{user?.name || 'My Profile'}</span>
+          </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 p-6 overflow-auto">{children}</main>
+      </div>
     </div>
   );
 }
 
 export default AdminLayout;
-

@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { CustomerAuthProvider } from '@/context/CustomerAuthContext';
@@ -7,28 +8,32 @@ import { CustomerProtectedRoute } from '@/components/CustomerProtectedRoute';
 import { ScrollToTop } from '@/components/ScrollToTop';
 
 // Customer-facing pages
-import { UserLogin } from '@/pages/UserLogin';
-import { UserRegister } from '@/pages/UserRegister';
-import { ShopHome } from '@/pages/ShopHome';
-import { LandingPage } from '@/pages/LandingPage';
-import { ProductDetails } from '@/pages/ProductDetails';
-import { Cart } from '@/pages/Cart';
-import { Checkout } from '@/pages/Checkout';
+const UserLogin = lazy(() => import('@/pages/UserLogin').then(module => ({ default: module.UserLogin })));
+const UserRegister = lazy(() => import('@/pages/UserRegister').then(module => ({ default: module.UserRegister })));
+const ShopHome = lazy(() => import('@/pages/ShopHome').then(module => ({ default: module.ShopHome })));
+const LandingPage = lazy(() => import('@/pages/LandingPage').then(module => ({ default: module.LandingPage })));
+const ProductDetails = lazy(() => import('@/pages/ProductDetails').then(module => ({ default: module.ProductDetails })));
+const Cart = lazy(() => import('@/pages/Cart').then(module => ({ default: module.Cart })));
+const Checkout = lazy(() => import('@/pages/Checkout').then(module => ({ default: module.Checkout })));
 
 // Admin auth
-import { AdminLogin } from '@/pages/AdminLogin';
+const AdminLogin = lazy(() => import('@/pages/AdminLogin').then(module => ({ default: module.AdminLogin })));
 
 // Admin pages
-import { Dashboard } from '@/pages/admin/Dashboard';
-import { ProductManagement } from '@/pages/admin/ProductManagement';
-import { AddEditProduct } from '@/pages/admin/AddEditProduct';
-import { InventoryManagement } from '@/pages/admin/InventoryManagement';
-import { TransactionManagement } from '@/pages/admin/TransactionManagement';
-import { CustomerManagement } from '@/pages/admin/CustomerManagement';
-import { Reports } from '@/pages/admin/Reports';
-import { UserManagement } from '@/pages/admin/UserManagement';
-import { ProfileSettings } from '@/pages/admin/ProfileSettings';
-import { LogoutConfirmation } from '@/pages/admin/LogoutConfirmation';
+const Dashboard = lazy(() => import('@/pages/admin/Dashboard').then(module => ({ default: module.Dashboard })));
+const ProductManagement = lazy(() => import('@/pages/admin/ProductManagement').then(module => ({ default: module.ProductManagement })));
+const AddEditProduct = lazy(() => import('@/pages/admin/AddEditProduct').then(module => ({ default: module.AddEditProduct })));
+const InventoryManagement = lazy(() => import('@/pages/admin/InventoryManagement').then(module => ({ default: module.InventoryManagement })));
+const TransactionManagement = lazy(() => import('@/pages/admin/TransactionManagement').then(module => ({ default: module.TransactionManagement })));
+const CustomerManagement = lazy(() => import('@/pages/admin/CustomerManagement').then(module => ({ default: module.CustomerManagement })));
+const Reports = lazy(() => import('@/pages/admin/Reports').then(module => ({ default: module.Reports })));
+const UserManagement = lazy(() => import('@/pages/admin/UserManagement').then(module => ({ default: module.UserManagement })));
+const ProfileSettings = lazy(() => import('@/pages/admin/ProfileSettings').then(module => ({ default: module.ProfileSettings })));
+const LogoutConfirmation = lazy(() => import('@/pages/admin/LogoutConfirmation').then(module => ({ default: module.LogoutConfirmation })));
+const Sales = lazy(() => import('@/pages/admin/Sales').then(module => ({ default: module.Sales })));
+const CustomerFeedback = lazy(() => import('@/pages/admin/CustomerFeedback').then(module => ({ default: module.CustomerFeedback })));
+const Activity = lazy(() => import('@/pages/admin/Activity').then(module => ({ default: module.Activity })));
+const StoreSettings = lazy(() => import('@/pages/admin/StoreSettings').then(module => ({ default: module.StoreSettings })));
 
 function AdminRoutes() {
   return (
@@ -36,18 +41,129 @@ function AdminRoutes() {
       <Routes>
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="products" element={<ProductManagement />} />
-        <Route path="products/new" element={<AddEditProduct />} />
-        <Route path="products/:id/edit" element={<AddEditProduct />} />
+        <Route
+          path="products/new"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <AddEditProduct />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="products/:id/edit"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <AddEditProduct />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="sales" element={<Sales />} />
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="transactions" element={<TransactionManagement />} />
-        <Route path="customers" element={<CustomerManagement />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="users" element={<UserManagement />} />
+        <Route
+          path="customers"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <CustomerManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="feedback"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <CustomerFeedback />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="reports"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <Reports />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <UserManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="activity"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <Activity />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="store-settings"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <StoreSettings />
+            </ProtectedRoute>
+          }
+        />
         <Route path="settings" element={<ProfileSettings />} />
         <Route path="logout" element={<LogoutConfirmation />} />
         <Route path="*" element={<Navigate to="dashboard" replace />} />
       </Routes>
     </ProtectedRoute>
+  );
+}
+
+function PageContent() {
+  const { pathname } = useLocation();
+  return (
+    <Suspense key={pathname} fallback={
+      <div role="status" className="page-skeleton mx-auto max-w-5xl space-y-5 p-8">
+        <span className="sr-only">Loading page</span>
+        <div aria-hidden="true" className="h-8 w-1/3 rounded bg-stone-200" />
+        <div aria-hidden="true" className="h-4 w-2/3 rounded bg-stone-200" />
+        <div aria-hidden="true" className="grid grid-cols-2 gap-5 md:grid-cols-3">
+          {[0, 1, 2].map(i => <div key={i} className="h-40 rounded-xl bg-stone-200" />)}
+        </div>
+      </div>
+    }>
+      <div className="page-enter">
+        <Routes>
+          {/* ── Customer storefront ── */}
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/shop" element={<ShopHome />} />
+          <Route path="/login" element={<UserLogin />} />
+          <Route path="/register" element={<UserRegister />} />
+          <Route path="/product/:id" element={<ProductDetails />} />
+          <Route
+            path="/cart"
+            element={
+              <CustomerProtectedRoute>
+                <Cart />
+              </CustomerProtectedRoute>
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <CustomerProtectedRoute>
+                <Checkout />
+              </CustomerProtectedRoute>
+            }
+          />
+
+          {/* ── Admin auth (public) ── */}
+          <Route path="/admin-login" element={<AdminLogin />} />
+
+          {/* ── Admin (protected) ── */}
+          <Route path="/admin/*" element={<AdminRoutes />} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
+    </Suspense>
   );
 }
 
@@ -58,38 +174,7 @@ export default function App() {
       <AuthProvider>
         <CustomerAuthProvider>
           <CartProvider>
-            <Routes>
-              {/* ── Customer storefront ── */}
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/shop" element={<ShopHome />} />
-              <Route path="/login" element={<UserLogin />} />
-              <Route path="/register" element={<UserRegister />} />
-              <Route path="/product/:id" element={<ProductDetails />} />
-              <Route
-                path="/cart"
-                element={
-                  <CustomerProtectedRoute>
-                    <Cart />
-                  </CustomerProtectedRoute>
-                }
-              />
-              <Route
-                path="/checkout"
-                element={
-                  <CustomerProtectedRoute>
-                    <Checkout />
-                  </CustomerProtectedRoute>
-                }
-              />
-
-              {/* ── Admin auth (public) ── */}
-              <Route path="/admin-login" element={<AdminLogin />} />
-
-              {/* ── Admin (protected) ── */}
-              <Route path="/admin/*" element={<AdminRoutes />} />
-
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+            <PageContent />
           </CartProvider>
         </CustomerAuthProvider>
       </AuthProvider>

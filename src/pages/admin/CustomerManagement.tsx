@@ -1,245 +1,356 @@
-import { useState, useMemo } from "react";
-import AdminLayout from "@/components/admin/AdminLayout";
-import { mockCustomers } from "@/lib/mockData";
+import { useState, useMemo } from 'react';
+import AdminLayout from '@/components/admin/AdminLayout';
+import {
+  addWalkInCustomer,
+  CustomerStatus,
+  CustomerType,
+  getCustomerPurchaseHistory,
+  getCustomers,
+  ManagedCustomer,
+} from '@/lib/customerService';
 
-interface Customer {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  address?: string;
-  city?: string;
-  postal?: string;
-  registeredDate: string;
-  totalOrders: number;
-  totalSpent: number;
-}
+export function CustomerManagement() {
+  const [customers, setCustomers] = useState<ManagedCustomer[]>(() => getCustomers());
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'All' | CustomerStatus>('All');
+  const [typeFilter, setTypeFilter] = useState<'All' | CustomerType>('All');
 
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
-}
+  // Add Walk-in Customer Modal
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [walkInForm, setWalkInForm] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    address: '',
+  });
+  const [formError, setFormError] = useState('');
 
-function Avatar({ name, size = "sm" }: { name: string; size?: "sm" | "lg" }) {
-  const sizeClass = size === "lg" ? "w-16 h-16 text-xl" : "w-9 h-9 text-sm";
-  return (
-    <div
-      className={`${sizeClass} rounded-full bg-[#F5EDE8] text-[#7B1F3A] font-bold flex items-center justify-center shrink-0`}
-    >
-      {getInitials(name)}
-    </div>
-  );
-}
-
-export default function CustomerManagement() {
-  const customers: Customer[] = useMemo(() => {
-    return (mockCustomers as any[]).map((c) => ({
-      id: c.id,
-      name: c.name,
-      email: c.email,
-      phone: c.phone,
-      address: c.address,
-      city: c.city,
-      postal: c.postalCode || c.postal,
-      registeredDate: c.createdAt || c.registeredDate || '2024-01-01',
-      totalOrders: c.totalOrders ?? 0,
-      totalSpent: c.totalSpent ?? 0,
-    }));
-  }, []);
-  const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<Customer | null>(null);
+  // View Customer Profile Modal
+  const [selectedCustomer, setSelectedCustomer] = useState<ManagedCustomer | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    if (!q) return customers;
-    return customers.filter(
-      (c) =>
+    return customers.filter((c) => {
+      const matchSearch =
+        !q ||
         c.name.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q)
-    );
-  }, [customers, search]);
+        c.email.toLowerCase().includes(q);
+      const matchStatus = statusFilter === 'All' || c.status === statusFilter;
+      const matchType = typeFilter === 'All' || c.type === typeFilter;
+      return matchSearch && matchStatus && matchType;
+    });
+  }, [customers, search, statusFilter, typeFilter]);
+
+  const handleAddWalkIn = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!walkInForm.name.trim()) {
+      setFormError('Full name is required.');
+      return;
+    }
+    if (!walkInForm.phone.trim()) {
+      setFormError('Phone number is required.');
+      return;
+    }
+    addWalkInCustomer(walkInForm);
+    setCustomers(getCustomers());
+    setWalkInForm({ name: '', phone: '', email: '', address: '' });
+    setFormError('');
+    setShowAddModal(false);
+  };
+
+  const purchaseHistory = useMemo(() => {
+    if (!selectedCustomer) return [];
+    return getCustomerPurchaseHistory(selectedCustomer);
+  }, [selectedCustomer]);
 
   return (
     <AdminLayout>
-      <div className="p-6 space-y-6">
-        {/* Header */}
+      <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#7B1F3A]">Customer Management</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              {customers.length} registered customers
+            <h1 className="text-2xl font-serif font-bold text-[#221C1A]">Customers</h1>
+            <p className="text-xs text-[#6B5D54] mt-1">
+              Registered storefront customers and walk-in customers.
             </p>
           </div>
+          <button
+            onClick={() => {
+              setFormError('');
+              setShowAddModal(true);
+            }}
+            className="px-4 py-2 rounded-xl bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-semibold transition-colors"
+          >
+            + Add walk-in customer
+          </button>
+        </div>
+
+        {/* Filters */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input
             type="text"
             placeholder="Search by name or email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full sm:w-72 px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]/30 focus:border-[#7B1F3A]"
+            className="px-3.5 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs focus:outline-none focus:ring-1 focus:ring-[#B86544]"
           />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'All' | CustomerStatus)}
+            className="px-3 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs"
+          >
+            <option value="All">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'All' | CustomerType)}
+            className="px-3 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs"
+          >
+            <option value="All">All Types</option>
+            <option value="Registered">Registered</option>
+            <option value="Walk-in">Walk-in</option>
+          </select>
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-[#F5EDE8] text-[#7B1F3A]">
-                  <th className="px-4 py-3 text-left font-semibold">Avatar</th>
-                  <th className="px-4 py-3 text-left font-semibold">Name</th>
-                  <th className="px-4 py-3 text-left font-semibold">Email</th>
-                  <th className="px-4 py-3 text-left font-semibold">Phone</th>
-                  <th className="px-4 py-3 text-left font-semibold">Registered</th>
-                  <th className="px-4 py-3 text-center font-semibold">Total Orders</th>
-                  <th className="px-4 py-3 text-right font-semibold">Total Spent (₱)</th>
-                  <th className="px-4 py-3 text-center font-semibold">Actions</th>
+        <div className="bg-white rounded-2xl border border-[#EBE5DF] overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#EBE5DF] text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                <th className="py-3 px-4">Name</th>
+                <th className="py-3 px-4">Email / Phone</th>
+                <th className="py-3 px-4">Location</th>
+                <th className="py-3 px-4">Orders</th>
+                <th className="py-3 px-4">Total Spent</th>
+                <th className="py-3 px-4">Last Order</th>
+                <th className="py-3 px-4">Type</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4 text-right">View</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100 text-xs">
+              {filtered.map((c) => (
+                <tr key={c.id} className="hover:bg-[#FAF7F2]/60">
+                  <td className="py-3 px-4 font-semibold text-[#221C1A]">{c.name}</td>
+                  <td className="py-3 px-4">
+                    <div className="text-[#221C1A]">{c.email || '—'}</div>
+                    <div className="text-[11px] text-stone-500">{c.phone || '—'}</div>
+                  </td>
+                  <td className="py-3 px-4 text-stone-600 max-w-[200px] truncate">{c.location}</td>
+                  <td className="py-3 px-4 font-semibold">{c.ordersCount}</td>
+                  <td className="py-3 px-4 font-semibold">
+                    ₱{c.totalSpent.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </td>
+                  <td className="py-3 px-4 text-stone-600">{c.lastOrderDate}</td>
+                  <td className="py-3 px-4">
+                    <span
+                      className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        c.type === 'Registered'
+                          ? 'bg-blue-100 text-blue-700'
+                          : 'bg-purple-100 text-purple-700'
+                      }`}
+                    >
+                      {c.type}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4">
+                    <span
+                      className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        c.status === 'Active'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-stone-100 text-stone-600'
+                      }`}
+                    >
+                      {c.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-right">
+                    <button
+                      onClick={() => setSelectedCustomer(c)}
+                      className="px-3 py-1 rounded-lg border border-[#EBE5DF] text-xs font-semibold text-[#B86544] hover:bg-[#FAF7F2]"
+                    >
+                      View
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-gray-400">
-                      No customers found.
-                    </td>
-                  </tr>
-                ) : (
-                  filtered.map((customer) => (
-                    <tr key={customer.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3">
-                        <Avatar name={customer.name} />
-                      </td>
-                      <td className="px-4 py-3 font-medium text-gray-800">
-                        {customer.name}
-                      </td>
-                      <td className="px-4 py-3 text-gray-500">{customer.email}</td>
-                      <td className="px-4 py-3 text-gray-500">
-                        {customer.phone || "—"}
-                      </td>
-                      <td className="px-4 py-3 text-gray-500">
-                        {new Date(customer.registeredDate).toLocaleDateString("en-PH", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </td>
-                      <td className="px-4 py-3 text-center text-gray-700">
-                        {customer.totalOrders}
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold text-gray-800">
-                        ₱{customer.totalSpent.toLocaleString("en-PH", {
-                          minimumFractionDigits: 2,
-                        })}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <button
-                          onClick={() => setSelected(customer)}
-                          className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#F5EDE8] text-[#7B1F3A] hover:bg-[#7B1F3A] hover:text-white transition-colors"
-                        >
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+              ))}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="py-8 text-center text-stone-400">
+                    No customers match your filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* Customer Detail Modal */}
-      {selected && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelected(null);
-          }}
-        >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h2 className="text-lg font-bold text-[#7B1F3A]">Customer Details</h2>
+      {/* Add Walk-in Customer Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <form
+            onSubmit={handleAddWalkIn}
+            className="bg-white rounded-2xl border border-[#EBE5DF] p-6 w-full max-w-md space-y-4"
+          >
+            <h3 className="text-base font-bold text-[#221C1A]">Add Walk-in Customer</h3>
+            {formError && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {formError}
+              </div>
+            )}
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-stone-400 mb-1">
+                Full Name *
+              </label>
+              <input
+                type="text"
+                value={walkInForm.name}
+                onChange={(e) => setWalkInForm({ ...walkInForm, name: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+                placeholder="Juan Dela Cruz"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-stone-400 mb-1">
+                Phone Number *
+              </label>
+              <input
+                type="text"
+                value={walkInForm.phone}
+                onChange={(e) => setWalkInForm({ ...walkInForm, phone: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+                placeholder="09171234567"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-stone-400 mb-1">
+                Email (optional)
+              </label>
+              <input
+                type="email"
+                value={walkInForm.email}
+                onChange={(e) => setWalkInForm({ ...walkInForm, email: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+                placeholder="customer@email.com"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-stone-400 mb-1">
+                Delivery Address
+              </label>
+              <input
+                type="text"
+                value={walkInForm.address}
+                onChange={(e) => setWalkInForm({ ...walkInForm, address: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+                placeholder="Street, Barangay, City"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
               <button
-                onClick={() => setSelected(null)}
-                className="text-gray-400 hover:text-gray-700 transition-colors text-2xl leading-none"
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="px-4 py-2 rounded-xl border border-[#EBE5DF] text-xs font-semibold"
               >
-                &times;
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-[#B86544] text-white text-xs font-semibold"
+              >
+                Save Customer
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* View Customer Profile Modal */}
+      {selectedCustomer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-2xl border border-[#EBE5DF] p-6 w-full max-w-2xl max-h-[85vh] overflow-y-auto space-y-5">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-serif font-bold text-[#221C1A]">
+                  {selectedCustomer.name}
+                </h3>
+                <p className="text-xs text-stone-500">
+                  {selectedCustomer.type} Customer · {selectedCustomer.status}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedCustomer(null)}
+                className="text-stone-400 hover:text-stone-700 text-lg leading-none"
+              >
+                ×
               </button>
             </div>
 
-            <div className="px-6 py-6 space-y-6">
-              {/* Avatar + Name */}
-              <div className="flex items-center gap-4">
-                <Avatar name={selected.name} size="lg" />
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900">{selected.name}</h3>
-                  <p className="text-sm text-gray-500">
-                    Member since{" "}
-                    {new Date(selected.registeredDate).toLocaleDateString("en-PH", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                  </p>
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FAF7F2] rounded-xl p-4 text-xs">
+              <div>
+                <span className="text-stone-400 font-bold uppercase text-[10px]">Email:</span>
+                <p className="font-medium">{selectedCustomer.email || '—'}</p>
               </div>
-
-              {/* Stats */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-[#F5EDE8] rounded-xl p-4 text-center">
-                  <p className="text-2xl font-bold text-[#7B1F3A]">
-                    {selected.totalOrders}
-                  </p>
-                  <p className="text-xs text-gray-600 mt-1">Total Orders</p>
-                </div>
-                <div className="bg-[#F5EDE8] rounded-xl p-4 text-center">
-                  <p className="text-2xl font-bold text-[#7B1F3A]">
-                    ₱{selected.totalSpent.toLocaleString("en-PH", { minimumFractionDigits: 2 })}
-                  </p>
-                  <p className="text-xs text-gray-600 mt-1">Total Spent</p>
-                </div>
+              <div>
+                <span className="text-stone-400 font-bold uppercase text-[10px]">Phone:</span>
+                <p className="font-medium">{selectedCustomer.phone || '—'}</p>
               </div>
-
-              {/* Details */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  Contact & Address
-                </h4>
-                <div className="space-y-2 text-sm">
-                  <div className="flex gap-3">
-                    <span className="text-gray-400 w-20 shrink-0">Email</span>
-                    <span className="text-gray-800 break-all">{selected.email}</span>
-                  </div>
-                  <div className="flex gap-3">
-                    <span className="text-gray-400 w-20 shrink-0">Phone</span>
-                    <span className="text-gray-800">{selected.phone || "—"}</span>
-                  </div>
-                  <div className="flex gap-3">
-                    <span className="text-gray-400 w-20 shrink-0">Address</span>
-                    <span className="text-gray-800">{selected.address || "—"}</span>
-                  </div>
-                  <div className="flex gap-3">
-                    <span className="text-gray-400 w-20 shrink-0">City</span>
-                    <span className="text-gray-800">{selected.city || "—"}</span>
-                  </div>
-                  <div className="flex gap-3">
-                    <span className="text-gray-400 w-20 shrink-0">Postal Code</span>
-                    <span className="text-gray-800">{selected.postal || "—"}</span>
-                  </div>
-                </div>
+              <div className="sm:col-span-2">
+                <span className="text-stone-400 font-bold uppercase text-[10px]">Location:</span>
+                <p className="font-medium">{selectedCustomer.location}</p>
               </div>
+              <div>
+                <span className="text-stone-400 font-bold uppercase text-[10px]">Completed Orders:</span>
+                <p className="font-bold">{selectedCustomer.ordersCount}</p>
+              </div>
+              <div>
+                <span className="text-stone-400 font-bold uppercase text-[10px]">Total Spent:</span>
+                <p className="font-bold text-[#B86544]">
+                  ₱{selectedCustomer.totalSpent.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+            </div>
 
-              {/* Close Button */}
-              <button
-                onClick={() => setSelected(null)}
-                className="w-full py-2.5 bg-[#7B1F3A] text-white text-sm font-semibold rounded-xl hover:bg-[#6a1a32] transition-colors"
-              >
-                Close
-              </button>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">
+                Purchase History (Online Orders &amp; Walk-in Sales)
+              </h4>
+              {purchaseHistory.length === 0 ? (
+                <p className="text-xs text-stone-400 py-4 text-center border border-dashed border-[#EBE5DF] rounded-xl">
+                  No purchase history yet.
+                </p>
+              ) : (
+                <div className="border border-[#EBE5DF] rounded-xl overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="bg-[#FAF7F2] border-b border-[#EBE5DF] text-[10px] font-bold uppercase text-stone-400">
+                        <th className="py-2 px-3">ID</th>
+                        <th className="py-2 px-3">Date</th>
+                        <th className="py-2 px-3">Channel</th>
+                        <th className="py-2 px-3">Items</th>
+                        <th className="py-2 px-3">Total</th>
+                        <th className="py-2 px-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100">
+                      {purchaseHistory.map((h) => (
+                        <tr key={h.id}>
+                          <td className="py-2 px-3 font-mono font-semibold">{h.id}</td>
+                          <td className="py-2 px-3">{h.date || '—'}</td>
+                          <td className="py-2 px-3">{h.channel}</td>
+                          <td className="py-2 px-3 max-w-[180px] truncate">{h.itemsSummary}</td>
+                          <td className="py-2 px-3 font-semibold">
+                            ₱{h.total.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
+                          <td className="py-2 px-3 capitalize">{h.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -248,5 +359,4 @@ export default function CustomerManagement() {
   );
 }
 
-export { CustomerManagement };
-
+export default CustomerManagement;

@@ -1,404 +1,321 @@
-import { useState, useMemo } from "react";
-import AdminLayout from "@/components/admin/AdminLayout";
-import { mockOrders } from "@/lib/mockData";
+import { useState, useMemo } from 'react';
+import AdminLayout from '@/components/admin/AdminLayout';
+import { getStoreSettings } from '@/lib/storeSettings';
+import {
+  advanceOrderStatus,
+  cancelOnlineOrder,
+  getOnlineOrders,
+  ManagedOrder,
+  OrderStatus,
+  refundOnlineOrder,
+} from '@/lib/orderService';
 
-type OrderStatus = "pending" | "processing" | "shipped" | "delivered" | "cancelled";
-
-interface OrderItem {
-  product: string;
-  variant?: string;
-  qty: number;
-  price: number;
-}
-
-interface Order {
-  id: string;
-  customer: string;
-  date: string;
-  items: OrderItem[];
-  total: number;
-  paymentMethod: string;
-  status: OrderStatus;
-  address?: string;
-  city?: string;
-  postal?: string;
-  gcashRef?: string;
-}
-
-const STATUS_STYLES: Record<OrderStatus, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  processing: "bg-blue-100 text-blue-800",
-  shipped: "bg-purple-100 text-purple-800",
-  delivered: "bg-green-100 text-green-800",
-  cancelled: "bg-red-100 text-red-800",
+const STATUS_BADGE: Record<OrderStatus, string> = {
+  Placed: 'bg-yellow-100 text-yellow-800',
+  Packed: 'bg-blue-100 text-blue-700',
+  Shipped: 'bg-purple-100 text-purple-700',
+  Delivered: 'bg-emerald-100 text-emerald-700',
+  Cancelled: 'bg-red-100 text-red-700',
+  Refunded: 'bg-stone-200 text-stone-700',
 };
 
-const STATUS_OPTIONS: OrderStatus[] = ["pending", "processing", "shipped", "delivered", "cancelled"];
+export function TransactionManagement() {
+  const couriers = getStoreSettings().couriers;
+  const [orders, setOrders] = useState<ManagedOrder[]>(() => getOnlineOrders());
 
-const ITEMS_PER_PAGE = 10;
+  // Filters
+  const [search, setSearch] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'All' | OrderStatus>('All');
+  const [courierFilter, setCourierFilter] = useState('All');
 
-function StatusBadge({ status }: { status: OrderStatus }) {
-  return (
-    <span
-      className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${STATUS_STYLES[status]}`}
-    >
-      {status}
-    </span>
-  );
-}
+  // Shipped Modal
+  const [shipTarget, setShipTarget] = useState<ManagedOrder | null>(null);
+  const [shipCourier, setShipCourier] = useState(() => couriers[0]?.name || 'J&T Express');
+  const [shipTracking, setShipTracking] = useState('');
+  const [shipError, setShipError] = useState('');
+  const [toast, setToast] = useState('');
 
-export default function TransactionManagement() {
-  const [orders, setOrders] = useState<Order[]>(() =>
-    (mockOrders as any[]).map((o) => ({
-      id: o.id,
-      customer: o.customerName || o.customer || 'Customer',
-      date: o.createdAt || o.date || '2024-11-20',
-      items: (o.items || []).map((it: any) => ({
-        product: it.productName || it.product || 'Product',
-        variant: it.variant,
-        qty: it.qty,
-        price: it.price,
-      })),
-      total: o.total ?? 0,
-      paymentMethod: o.paymentMethod || 'GCash',
-      status: o.status || 'pending',
-      address: o.deliveryAddress || o.address || 'Metro Manila',
-      city: o.city || 'Metro Manila',
-      postal: o.postal || '1000',
-      gcashRef: o.gcashRef || '1002984512091',
-    }))
-  );
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [modalStatus, setModalStatus] = useState<OrderStatus>("pending");
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3500);
+  };
 
   const filtered = useMemo(() => {
+    const q = search.toLowerCase();
     return orders.filter((o) => {
-      const matchStatus = statusFilter === "all" || o.status === statusFilter;
-      const q = search.toLowerCase();
       const matchSearch =
         !q ||
         o.id.toLowerCase().includes(q) ||
-        o.customer.toLowerCase().includes(q);
-      return matchStatus && matchSearch;
+        o.customerName.toLowerCase().includes(q);
+      const matchDate = !dateFilter || o.createdAt.split('T')[0] === dateFilter;
+      const matchStatus = statusFilter === 'All' || o.status === statusFilter;
+      const matchCourier = courierFilter === 'All' || o.courier === courierFilter;
+      return matchSearch && matchDate && matchStatus && matchCourier;
     });
-  }, [orders, statusFilter, search]);
+  }, [orders, search, dateFilter, statusFilter, courierFilter]);
 
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-  const paginated = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  const handleAdvance = (order: ManagedOrder) => {
+    if (order.status === 'Packed') {
+      setShipTarget(order);
+      setShipCourier(order.courier || couriers[0]?.name || 'J&T Express');
+      setShipTracking(order.trackingNumber || '');
+      setShipError('');
+      return;
+    }
 
-  function openModal(order: Order) {
-    setSelectedOrder(order);
-    setModalStatus(order.status);
-  }
+    const res = advanceOrderStatus(order.id);
+    if (res.ok) {
+      setOrders(res.orders);
+      showToast(`Order ${order.id} updated.`);
+    }
+  };
 
-  function closeModal() {
-    setSelectedOrder(null);
-  }
+  const handleConfirmShip = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shipTarget) return;
+    if (!shipTracking.trim()) {
+      setShipError('Tracking number is required when marking an order Shipped.');
+      return;
+    }
+    const res = advanceOrderStatus(shipTarget.id, {
+      courier: shipCourier,
+      trackingNumber: shipTracking.trim(),
+    });
+    if (res.ok === false) {
+      setShipError(res.error);
+      return;
+    }
+    setOrders(res.orders);
+    showToast(`Order ${shipTarget.id} marked as Shipped.`);
+    setShipTarget(null);
+  };
 
-  function handleStatusUpdate() {
-    if (!selectedOrder) return;
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === selectedOrder.id ? { ...o, status: modalStatus } : o
-      )
-    );
-    setSelectedOrder((prev) => (prev ? { ...prev, status: modalStatus } : null));
-  }
+  const handleCancel = (orderId: string) => {
+    if (!window.confirm(`Cancel order ${orderId}? Stock will be returned to variants.`)) return;
+    const res = cancelOnlineOrder(orderId);
+    if (res.ok) {
+      setOrders(res.orders);
+      showToast(`Order ${orderId} cancelled and stock returned.`);
+    }
+  };
 
-  function handleFilterChange(val: string) {
-    setStatusFilter(val);
-    setPage(1);
-  }
+  const handleRefund = (orderId: string) => {
+    if (!window.confirm(`Mark order ${orderId} as Refunded? Stock will not be changed.`)) return;
+    const res = refundOnlineOrder(orderId);
+    if (res.ok) {
+      setOrders(res.orders);
+      showToast(`Order ${orderId} marked as Refunded (stock unchanged).`);
+    }
+  };
 
-  function handleSearch(val: string) {
-    setSearch(val);
-    setPage(1);
-  }
+  const getNextActionLabel = (status: OrderStatus): string | null => {
+    if (status === 'Placed') return 'Mark Packed';
+    if (status === 'Packed') return 'Mark Shipped';
+    if (status === 'Shipped') return 'Mark Delivered';
+    return null;
+  };
 
   return (
     <AdminLayout>
-      <div className="p-6 space-y-6">
-        {/* Header */}
+      <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#7B1F3A]">Transaction Management</h1>
-          <p className="text-sm text-gray-500 mt-1">View and manage all customer orders</p>
+          <h1 className="text-2xl font-serif font-bold text-[#221C1A]">Orders</h1>
+          <p className="text-xs text-[#6B5D54] mt-1">
+            Online storefront orders only. Advance orders one step at a time.
+          </p>
         </div>
 
+        {toast && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
+            {toast}
+          </div>
+        )}
+
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex gap-2 flex-wrap">
-            {["all", ...STATUS_OPTIONS].map((s) => (
-              <button
-                key={s}
-                onClick={() => handleFilterChange(s)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-colors ${
-                  statusFilter === s
-                    ? "bg-[#7B1F3A] text-white"
-                    : "bg-white border border-gray-200 text-gray-600 hover:border-[#7B1F3A] hover:text-[#7B1F3A]"
-                }`}
-              >
-                {s === "all" ? "All" : s}
-              </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <input
+            type="text"
+            placeholder="Search by order ID or customer..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="px-3.5 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs focus:outline-none focus:ring-1 focus:ring-[#B86544]"
+          />
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className="px-3.5 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs"
+          />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'All' | OrderStatus)}
+            className="px-3 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs"
+          >
+            <option value="All">All Statuses</option>
+            <option value="Placed">Placed</option>
+            <option value="Packed">Packed</option>
+            <option value="Shipped">Shipped</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Refunded">Refunded</option>
+          </select>
+          <select
+            value={courierFilter}
+            onChange={(e) => setCourierFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs"
+          >
+            <option value="All">All Couriers</option>
+            {couriers.map((c) => (
+              <option key={c.id} value={c.name}>
+                {c.name}
+              </option>
             ))}
-          </div>
-          <div className="sm:ml-auto">
-            <input
-              type="text"
-              placeholder="Search by Order ID or Customer..."
-              value={search}
-              onChange={(e) => handleSearch(e.target.value)}
-              className="w-full sm:w-72 px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]/30 focus:border-[#7B1F3A]"
-            />
-          </div>
+          </select>
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-[#F5EDE8] text-[#7B1F3A]">
-                  <th className="px-4 py-3 text-left font-semibold">Order ID</th>
-                  <th className="px-4 py-3 text-left font-semibold">Customer</th>
-                  <th className="px-4 py-3 text-left font-semibold">Date</th>
-                  <th className="px-4 py-3 text-center font-semibold">Items</th>
-                  <th className="px-4 py-3 text-right font-semibold">Total (₱)</th>
-                  <th className="px-4 py-3 text-left font-semibold">Payment</th>
-                  <th className="px-4 py-3 text-center font-semibold">Status</th>
-                  <th className="px-4 py-3 text-center font-semibold">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {paginated.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-gray-400">
-                      No orders found.
+        <div className="bg-white rounded-2xl border border-[#EBE5DF] overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#EBE5DF] text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                <th className="py-3 px-4">Order ID</th>
+                <th className="py-3 px-4">Customer</th>
+                <th className="py-3 px-4">Date</th>
+                <th className="py-3 px-4">Courier</th>
+                <th className="py-3 px-4">Tracking #</th>
+                <th className="py-3 px-4">Payment</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Total</th>
+                <th className="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100 text-xs">
+              {filtered.map((o) => {
+                const nextLabel = getNextActionLabel(o.status);
+                const canCancel = o.status === 'Placed' || o.status === 'Packed';
+                return (
+                  <tr key={o.id} className="hover:bg-[#FAF7F2]/60">
+                    <td className="py-3 px-4 font-mono font-bold text-[#221C1A]">{o.id}</td>
+                    <td className="py-3 px-4 font-semibold">{o.customerName}</td>
+                    <td className="py-3 px-4 text-stone-600">{o.createdAt.split('T')[0]}</td>
+                    <td className="py-3 px-4 text-stone-600">{o.courier}</td>
+                    <td className="py-3 px-4 font-mono text-stone-600">{o.trackingNumber || '—'}</td>
+                    <td className="py-3 px-4">{o.paymentMethod}</td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold ${STATUS_BADGE[o.status]}`}
+                      >
+                        {o.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-bold">
+                      ₱{o.total.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                    </td>
+                    <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                      {nextLabel && (
+                        <button
+                          onClick={() => handleAdvance(o)}
+                          className="px-3 py-1 rounded-lg bg-[#B86544] text-white text-[11px] font-semibold hover:bg-[#a05537]"
+                        >
+                          {nextLabel}
+                        </button>
+                      )}
+                      {canCancel && (
+                        <button
+                          onClick={() => handleCancel(o.id)}
+                          className="px-2.5 py-1 rounded-lg border border-red-200 text-red-600 text-[11px] font-semibold hover:bg-red-50"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                      {(o.status === 'Delivered' || o.status === 'Cancelled') && (
+                        <button
+                          onClick={() => handleRefund(o.id)}
+                          className="px-2.5 py-1 rounded-lg border border-stone-300 text-stone-700 text-[11px] font-semibold hover:bg-stone-50"
+                        >
+                          Refund
+                        </button>
+                      )}
                     </td>
                   </tr>
-                ) : (
-                  paginated.map((order) => (
-                    <tr key={order.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3 font-mono text-xs text-gray-700 font-medium">
-                        #{order.id}
-                      </td>
-                      <td className="px-4 py-3 text-gray-800">{order.customer}</td>
-                      <td className="px-4 py-3 text-gray-500">
-                        {new Date(order.date).toLocaleDateString("en-PH", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </td>
-                      <td className="px-4 py-3 text-center text-gray-700">
-                        {order.items?.reduce((sum, i) => sum + i.qty, 0) ?? 0}
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold text-gray-800">
-                        ₱{order.total?.toLocaleString("en-PH", { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="px-4 py-3 text-gray-600">{order.paymentMethod}</td>
-                      <td className="px-4 py-3 text-center">
-                        <StatusBadge status={order.status} />
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <button
-                          onClick={() => openModal(order)}
-                          className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#F5EDE8] text-[#7B1F3A] hover:bg-[#7B1F3A] hover:text-white transition-colors"
-                        >
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100">
-              <span className="text-xs text-gray-500">
-                Showing {(page - 1) * ITEMS_PER_PAGE + 1}–
-                {Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} orders
-              </span>
-              <div className="flex gap-1">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50"
-                >
-                  ← Prev
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    className={`px-3 py-1.5 text-xs rounded-lg border ${
-                      p === page
-                        ? "bg-[#7B1F3A] text-white border-[#7B1F3A]"
-                        : "border-gray-200 hover:bg-gray-50"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
-                  className="px-3 py-1.5 text-xs rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50"
-                >
-                  Next →
-                </button>
-              </div>
-            </div>
-          )}
+                );
+              })}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="py-8 text-center text-stone-400">
+                    No orders match your filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* View Order Modal */}
-      {selectedOrder && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeModal();
-          }}
-        >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 sticky top-0 bg-white rounded-t-2xl z-10">
-              <h2 className="text-lg font-bold text-[#7B1F3A]">
-                Order #{selectedOrder.id}
-              </h2>
-              <button
-                onClick={closeModal}
-                className="text-gray-400 hover:text-gray-700 transition-colors text-2xl leading-none"
+      {/* Shipped Modal (requires tracking number) */}
+      {shipTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <form
+            onSubmit={handleConfirmShip}
+            className="bg-white rounded-2xl border border-[#EBE5DF] p-6 w-full max-w-sm space-y-4"
+          >
+            <h3 className="text-base font-bold text-[#221C1A]">
+              Mark {shipTarget.id} as Shipped
+            </h3>
+            {shipError && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {shipError}
+              </div>
+            )}
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-stone-400 mb-1">
+                Courier *
+              </label>
+              <select
+                value={shipCourier}
+                onChange={(e) => setShipCourier(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs bg-white"
               >
-                &times;
+                {couriers.map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase text-stone-400 mb-1">
+                Tracking Number *
+              </label>
+              <input
+                type="text"
+                value={shipTracking}
+                onChange={(e) => setShipTracking(e.target.value)}
+                placeholder="e.g. JT-123456789"
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShipTarget(null)}
+                className="px-4 py-2 rounded-xl border border-[#EBE5DF] text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-[#B86544] text-white text-xs font-semibold"
+              >
+                Confirm Shipped
               </button>
             </div>
-
-            <div className="px-6 py-5 space-y-6">
-              {/* Order Items */}
-              <section>
-                <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">
-                  Order Items
-                </h3>
-                <div className="rounded-xl overflow-hidden border border-gray-100">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-[#F5EDE8] text-[#7B1F3A]">
-                        <th className="px-4 py-2 text-left font-semibold">Product</th>
-                        <th className="px-4 py-2 text-left font-semibold">Variant</th>
-                        <th className="px-4 py-2 text-center font-semibold">Qty</th>
-                        <th className="px-4 py-2 text-right font-semibold">Price (₱)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {selectedOrder.items?.map((item, idx) => (
-                        <tr key={idx} className="hover:bg-gray-50">
-                          <td className="px-4 py-2 text-gray-800">{item.product}</td>
-                          <td className="px-4 py-2 text-gray-500">{item.variant || "—"}</td>
-                          <td className="px-4 py-2 text-center text-gray-700">{item.qty}</td>
-                          <td className="px-4 py-2 text-right font-medium text-gray-800">
-                            ₱{(item.price * item.qty).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="border-t-2 border-gray-200 bg-gray-50">
-                        <td colSpan={3} className="px-4 py-2 font-semibold text-gray-700 text-right">
-                          Total
-                        </td>
-                        <td className="px-4 py-2 text-right font-bold text-[#7B1F3A]">
-                          ₱{selectedOrder.total?.toLocaleString("en-PH", { minimumFractionDigits: 2 })}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              </section>
-
-              {/* Delivery & Payment Info */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <section className="bg-[#F5EDE8]/50 rounded-xl p-4 space-y-2">
-                  <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
-                    Delivery Info
-                  </h3>
-                  <div className="text-sm space-y-1">
-                    <div className="flex gap-2">
-                      <span className="text-gray-500 w-16 shrink-0">Address</span>
-                      <span className="text-gray-800">{selectedOrder.address || "—"}</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="text-gray-500 w-16 shrink-0">City</span>
-                      <span className="text-gray-800">{selectedOrder.city || "—"}</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="text-gray-500 w-16 shrink-0">Postal</span>
-                      <span className="text-gray-800">{selectedOrder.postal || "—"}</span>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="bg-[#F5EDE8]/50 rounded-xl p-4 space-y-2">
-                  <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
-                    Payment Info
-                  </h3>
-                  <div className="text-sm space-y-1">
-                    <div className="flex gap-2">
-                      <span className="text-gray-500 w-20 shrink-0">Method</span>
-                      <span className="text-gray-800">{selectedOrder.paymentMethod || "—"}</span>
-                    </div>
-                    {selectedOrder.gcashRef && (
-                      <div className="flex gap-2">
-                        <span className="text-gray-500 w-20 shrink-0">GCash Ref</span>
-                        <span className="text-gray-800 font-mono">{selectedOrder.gcashRef}</span>
-                      </div>
-                    )}
-                    <div className="flex gap-2 items-center">
-                      <span className="text-gray-500 w-20 shrink-0">Status</span>
-                      <StatusBadge status={selectedOrder.status} />
-                    </div>
-                  </div>
-                </section>
-              </div>
-
-              {/* Status Update */}
-              <section className="border-t border-gray-100 pt-5">
-                <h3 className="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">
-                  Update Status
-                </h3>
-                <div className="flex gap-3 items-center">
-                  <select
-                    value={modalStatus}
-                    onChange={(e) => setModalStatus(e.target.value as OrderStatus)}
-                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]/30 focus:border-[#7B1F3A] capitalize"
-                  >
-                    {STATUS_OPTIONS.map((s) => (
-                      <option key={s} value={s} className="capitalize">
-                        {s.charAt(0).toUpperCase() + s.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    onClick={handleStatusUpdate}
-                    className="px-5 py-2 bg-[#7B1F3A] text-white text-sm font-semibold rounded-lg hover:bg-[#6a1a32] transition-colors"
-                  >
-                    Update
-                  </button>
-                </div>
-              </section>
-            </div>
-          </div>
+          </form>
         </div>
       )}
     </AdminLayout>
   );
 }
 
-export { TransactionManagement };
-
+export default TransactionManagement;

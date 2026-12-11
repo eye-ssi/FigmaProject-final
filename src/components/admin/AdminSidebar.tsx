@@ -1,26 +1,57 @@
 import { Link, useLocation } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Package,
+  Users,
+  Banknote,
+  Receipt,
+  Boxes,
+  MessageSquare,
+  BarChart3,
+  UserCog,
+  Clock,
+  Settings,
+  LogOut,
+  LucideIcon,
+} from 'lucide-react';
 import { JacohTulipIcon } from '@/components/JacohLogo';
+import { useAuth } from '@/context/AuthContext';
+import { getAlertSummary } from '@/lib/alertsService';
 
 interface NavItem {
   label: string;
   href: string;
-  icon: string;
+  icon: LucideIcon;
 }
 
-const navItems: NavItem[] = [
-  { label: 'Dashboard',    href: '/admin/dashboard',     icon: '📊' },
-  { label: 'Products',     href: '/admin/products',      icon: '📦' },
-  { label: 'Inventory',    href: '/admin/inventory',     icon: '🗃️' },
-  { label: 'Transactions', href: '/admin/transactions',  icon: '🧾' },
-  { label: 'Customers',    href: '/admin/customers',     icon: '👥' },
-  { label: 'Reports',      href: '/admin/reports',       icon: '📈' },
-  { label: 'Users',        href: '/admin/users',         icon: '👤' },
-  { label: 'Settings',     href: '/admin/settings',      icon: '⚙️' },
-  { label: 'Logout',       href: '/admin/logout',        icon: '🚪' },
+const OWNER_NAV_ITEMS: NavItem[] = [
+  { label: 'Dashboard',         href: '/admin/dashboard',      icon: LayoutDashboard },
+  { label: 'Product',           href: '/admin/products',       icon: Package },
+  { label: 'Customer',          href: '/admin/customers',      icon: Users },
+  { label: 'Sales',             href: '/admin/sales',          icon: Banknote },
+  { label: 'Orders',            href: '/admin/transactions',   icon: Receipt },
+  { label: 'Inventory',         href: '/admin/inventory',      icon: Boxes },
+  { label: 'Customer Feedback', href: '/admin/feedback',       icon: MessageSquare },
+  { label: 'Reports',           href: '/admin/reports',        icon: BarChart3 },
+  { label: 'Users',             href: '/admin/users',          icon: UserCog },
+  { label: 'Activity',          href: '/admin/activity',       icon: Clock },
+  { label: 'Store Settings',    href: '/admin/store-settings', icon: Settings },
+];
+
+const STAFF_NAV_ITEMS: NavItem[] = [
+  { label: 'Dashboard', href: '/admin/dashboard',    icon: LayoutDashboard },
+  { label: 'Product',   href: '/admin/products',     icon: Package },
+  { label: 'Sales',     href: '/admin/sales',        icon: Banknote },
+  { label: 'Orders',    href: '/admin/transactions', icon: Receipt },
+  { label: 'Inventory', href: '/admin/inventory',    icon: Boxes },
 ];
 
 export function AdminSidebar() {
   const { pathname } = useLocation();
+  const { user } = useAuth();
+  const isOwner = user?.role === 'owner';
+  const navItems = isOwner ? OWNER_NAV_ITEMS : STAFF_NAV_ITEMS;
+  const lowStockCount = getAlertSummary().totalAlertCount;
 
   return (
     <aside className="w-64 bg-white border-r border-[#EBE5DF] min-h-screen flex flex-col flex-shrink-0">
@@ -32,7 +63,7 @@ export function AdminSidebar() {
             Strand &amp; Co.
           </p>
           <p className="text-[9px] text-[#B86544] mt-0.5 uppercase tracking-widest font-bold">
-            JACOH ADMIN
+            {isOwner ? 'JACOH OWNER' : 'JACOH STAFF'}
           </p>
         </div>
       </div>
@@ -41,6 +72,7 @@ export function AdminSidebar() {
       <nav className="flex-1 py-4 flex flex-col gap-0.5">
         {navItems.map((item) => {
           const isActive = pathname.includes(item.href);
+          const Icon = item.icon;
           return (
             <Link
               key={item.href}
@@ -51,12 +83,36 @@ export function AdminSidebar() {
                   : 'text-stone-600 hover:bg-[#FAF7F2]'
               }`}
             >
-              <span className="text-sm leading-none">{item.icon}</span>
-              <span>{item.label}</span>
+              <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={1.75} />
+              <span className="flex-1">{item.label}</span>
+              {item.href === '/admin/inventory' && lowStockCount > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    isActive ? 'bg-white text-[#B86544]' : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  {lowStockCount}
+                </span>
+              )}
             </Link>
           );
         })}
       </nav>
+
+      {/* Logout */}
+      <div className="px-3 py-3 border-t border-[#EBE5DF] flex flex-col gap-1">
+        <Link
+          to="/admin/logout"
+          className={`flex items-center gap-3 px-4 py-2 text-xs font-semibold rounded-xl transition-all ${
+            pathname.includes('/admin/logout')
+              ? 'bg-[#B86544] text-white shadow-xs'
+              : 'text-stone-600 hover:bg-[#FAF7F2]'
+          }`}
+        >
+          <LogOut className="w-5 h-5 flex-shrink-0" strokeWidth={1.75} />
+          <span>Logout</span>
+        </Link>
+      </div>
 
       {/* Store Link */}
       <div className="p-4 border-t border-[#EBE5DF]">

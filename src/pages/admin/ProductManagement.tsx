@@ -1,9 +1,14 @@
 import { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { mockProducts } from "@/lib/mockData";
+import { useAuth } from "@/context/AuthContext";
+import {
+  getProducts,
+  deleteOrDeactivateProduct,
+  ManagedProduct,
+} from "@/lib/productService";
 
-type Product = (typeof mockProducts)[number];
+type Product = ManagedProduct;
 
 const CATEGORIES = [
   "All",
@@ -18,28 +23,57 @@ const PAGE_SIZE = 10;
 
 export default function ProductManagement() {
   const navigate = useNavigate();
-  const [products, setProducts] = useState<Product[]>([...mockProducts]);
+  const { user } = useAuth();
+  const isOwner = user?.role === "owner";
+  const [products, setProducts] = useState<Product[]>(() => getProducts());
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Inactive">("All");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name-asc">("newest");
+  const [notice, setNotice] = useState("");
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
-    return products.filter((p) => {
+    const list = products.filter((p) => {
+      const q = search.toLowerCase();
       const matchesSearch =
-        p.name.toLowerCase().includes(search.toLowerCase()) ||
-        (p.sku ?? "").toLowerCase().includes(search.toLowerCase());
+        p.name.toLowerCase().includes(q) ||
+        (p.sku ?? "").toLowerCase().includes(q) ||
+        p.variants.some((v) => v.sku.toLowerCase().includes(q));
       const matchesCategory =
         category === "All" || p.category === category;
-      return matchesSearch && matchesCategory;
+      const matchesStatus =
+        statusFilter === "All" || p.status === statusFilter;
+      return matchesSearch && matchesCategory && matchesStatus;
     });
-  }, [products, search, category]);
+
+    if (sortBy === "oldest") {
+      return [...list].sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+    }
+    if (sortBy === "name-asc") {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return [...list].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [products, search, category, statusFilter, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  const handleDelete = (id: string | number) => {
-    if (window.confirm("Are you sure you want to delete this product?")) {
-      setProducts((prev) => prev.filter((p) => p.id !== id));
+  const handleDelete = (id: string) => {
+    if (!isOwner) return;
+    if (window.confirm("Are you sure you want to remove this product?")) {
+      const res = deleteOrDeactivateProduct(id);
+      setProducts(res.products);
+      if (res.action === "deactivated") {
+        setNotice("Product has stock or order history, so it was set to Inactive instead of deleted.");
+      } else {
+        setNotice("Product deleted.");
+      }
+      setTimeout(() => setNotice(""), 4000);
     }
   };
 
@@ -86,10 +120,11 @@ export default function ProductManagement() {
           <h1 className="text-2xl font-bold text-gray-900">
             Product Management
           </h1>
-          <Link
-            to="/admin/products/new"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-white text-sm font-medium bg-[#7B1F3A] hover:bg-[#6a1a32] transition-colors shadow-sm"
-          >
+          {isOwner && (
+            <Link
+              to="/admin/products/new"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-white text-sm font-medium bg-[#7B1F3A] hover:bg-[#6a1a32] transition-colors shadow-sm"
+            >
             <svg
               className="w-4 h-4"
               fill="none"
@@ -105,6 +140,7 @@ export default function ProductManagement() {
             </svg>
             Add New Product
           </Link>
+          )}
         </div>
 
         {/* Filters */}
@@ -140,7 +176,7 @@ export default function ProductManagement() {
               setCategory(e.target.value);
               setPage(1);
             }}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]/30 focus:border-[#7B1F3A] min-w-[180px]"
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]/30 focus:border-[#7B1F3A] min-w-[160px]"
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -148,7 +184,37 @@ export default function ProductManagement() {
               </option>
             ))}
           </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as "All" | "Active" | "Inactive");
+              setPage(1);
+            }}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]/30 focus:border-[#7B1F3A] min-w-[140px]"
+          >
+            <option value="All">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value as "newest" | "oldest" | "name-asc");
+              setPage(1);
+            }}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]/30 focus:border-[#7B1F3A] min-w-[150px]"
+          >
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="name-asc">Name A to Z</option>
+          </select>
         </div>
+
+        {notice && (
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+            {notice}
+          </div>
+        )}
 
         {/* Table */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
@@ -276,7 +342,8 @@ export default function ProductManagement() {
 
                         {/* Actions */}
                         <td className="px-4 py-3">
-                          <div className="flex items-center justify-end gap-2">
+                          {isOwner ? (
+                            <div className="flex items-center justify-end gap-2">
                             <button
                               onClick={() =>
                                 navigate(`/admin/products/${product.id}/edit`)
@@ -323,7 +390,10 @@ export default function ProductManagement() {
                                 />
                               </svg>
                             </button>
-                          </div>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-stone-400">View only</span>
+                          )}
                         </td>
                       </tr>
                     );

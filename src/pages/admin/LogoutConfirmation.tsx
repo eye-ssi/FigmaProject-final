@@ -1,3 +1,4 @@
+import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import AdminLayout from "@/components/admin/AdminLayout";
@@ -16,7 +17,7 @@ export default function LogoutConfirmation() {
       <div className="flex items-start justify-center mt-20">
         <div className="bg-white rounded-2xl p-10 max-w-sm w-full mx-auto shadow-lg text-center">
           {/* Icon */}
-          <div className="text-6xl mb-5">🚪</div>
+          <LogOut className="w-12 h-12 mx-auto mb-5 text-[#B86544]" strokeWidth={1.5} />
 
           {/* Title */}
           <h2 className="text-xl font-bold text-gray-800 mb-3">

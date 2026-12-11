@@ -1,257 +1,258 @@
 import { useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { useAuth } from '@/context/AuthContext';
+import {
+  changeOwnPassword,
+  getPortalUserByEmail,
+  updateOwnProfile,
+} from '@/lib/usersService';
 
 export function ProfileSettings() {
   const { user } = useAuth();
+  const portalUser = user?.email ? getPortalUserByEmail(user.email) : undefined;
 
-  // Profile Form
-  const [profileData, setProfileData] = useState({
-    name: user?.name || 'Administrator',
-    email: user?.email || 'admin@jacoh.com',
-    phone: '0917-555-0199',
-    role: user?.role || 'admin',
-  });
+  const [name, setName] = useState(portalUser?.name || user?.name || '');
+  const [phone, setPhone] = useState(portalUser?.phone || '');
+  const [photoUrl, setPhotoUrl] = useState(portalUser?.photoUrl || '');
+  const [profileMsg, setProfileMsg] = useState('');
+  const [profileErr, setProfileErr] = useState('');
 
-  const [profileNotice, setProfileNotice] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwMsg, setPwMsg] = useState('');
+  const [pwErr, setPwErr] = useState('');
 
-  // Password Form
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-
-  const [passwordNotice, setPasswordNotice] = useState({ type: '', text: '' });
-  const [showPasswords, setShowPasswords] = useState(false);
-
-  const handleProfileSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setProfileNotice('Profile details updated successfully!');
-    setTimeout(() => setProfileNotice(''), 3000);
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setPhotoUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    setPasswordNotice({ type: '', text: '' });
-
-    if (!passwordData.currentPassword) {
-      setPasswordNotice({ type: 'error', text: 'Please enter your current password.' });
+    setProfileErr('');
+    setProfileMsg('');
+    if (!user?.email) return;
+    if (!name.trim()) {
+      setProfileErr('Full name is required.');
       return;
     }
-    if (passwordData.newPassword.length < 6) {
-      setPasswordNotice({
-        type: 'error',
-        text: 'New password must be at least 6 characters.',
-      });
-      return;
-    }
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setPasswordNotice({ type: 'error', text: 'New passwords do not match.' });
-      return;
-    }
-
-    setPasswordNotice({ type: 'success', text: 'Password changed successfully!' });
-    setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-    setTimeout(() => setPasswordNotice({ type: '', text: '' }), 3000);
+    updateOwnProfile(user.email, { name, phone, photoUrl });
+    setProfileMsg('Profile saved.');
+    setTimeout(() => setProfileMsg(''), 3000);
   };
 
-  const initials = profileData.name
-    ? profileData.name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2)
-    : 'AD';
+  const handleChangePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwErr('');
+    setPwMsg('');
+    if (!user?.email) return;
+    if (newPassword !== confirmPassword) {
+      setPwErr('New password and confirmation do not match.');
+      return;
+    }
+
+    const res = changeOwnPassword(user.email, currentPassword, newPassword);
+    if (res.ok === false) {
+      setPwErr(res.error);
+      return;
+    }
+
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPwMsg('Password updated successfully.');
+    setTimeout(() => setPwMsg(''), 3000);
+  };
 
   return (
     <AdminLayout>
-      <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="space-y-6 max-w-3xl">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#2D1B1B]">Profile &amp; Account Settings</h1>
-          <p className="text-xs text-stone-500 mt-1">
-            Manage your administrative profile, contact credentials, and security settings.
+          <h1 className="text-2xl font-serif font-bold text-[#221C1A]">My Profile</h1>
+          <p className="text-xs text-[#6B5D54] mt-1">
+            Manage your personal details and account password.
           </p>
         </div>
 
-        {/* Card 1: Profile Information */}
-        <div className="bg-white rounded-2xl border border-stone-200 p-6 sm:p-8 shadow-sm">
-          <div className="flex items-center justify-between pb-4 border-b border-stone-100">
-            <div>
-              <h2 className="text-base font-bold text-[#7B1F3A]">1. Administrative Profile</h2>
-              <p className="text-xs text-stone-400">Account identity within JACOH Corp.</p>
-            </div>
-            <span className="px-3 py-1 bg-[#F5EDE8] text-[#7B1F3A] text-xs font-bold rounded-full capitalize">
-              Role: {profileData.role}
+        {/* Personal Details */}
+        <form
+          onSubmit={handleSaveProfile}
+          className="bg-white rounded-2xl border border-[#EBE5DF] p-6 space-y-5"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-[#221C1A]">Personal Details</h2>
+            <span
+              className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase ${
+                user?.role === 'owner'
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-blue-100 text-blue-700'
+              }`}
+            >
+              {user?.role || 'staff'}
             </span>
           </div>
 
-          {profileNotice && (
-            <div className="mt-4 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2.5 rounded-xl text-xs font-semibold">
-              ✓ {profileNotice}
+          {profileErr && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
+              {profileErr}
+            </div>
+          )}
+          {profileMsg && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-700">
+              {profileMsg}
             </div>
           )}
 
-          <form onSubmit={handleProfileSubmit} className="mt-6 space-y-6">
-            <div className="flex flex-col sm:flex-row items-center gap-6 pb-4 border-b border-stone-100">
-              <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-[#7B1F3A] to-[#C4622D] text-white flex items-center justify-center font-bold text-2xl shadow-md">
-                {initials}
-              </div>
-              <div className="text-center sm:text-left space-y-1">
-                <p className="font-bold text-sm text-[#2D1B1B]">{profileData.name}</p>
-                <p className="text-xs text-stone-400 font-mono">{profileData.email}</p>
-                <span className="inline-block text-[11px] text-stone-500 bg-stone-100 px-2.5 py-0.5 rounded-full">
-                  Strand &amp; Co. System Admin
-                </span>
-              </div>
+          {/* Photo Upload */}
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-[#FAF7F2] border border-[#EBE5DF] overflow-hidden flex items-center justify-center text-lg font-bold text-[#B86544]">
+              {photoUrl ? (
+                <img src={photoUrl} alt={name} className="w-full h-full object-cover" />
+              ) : (
+                (name || 'U').charAt(0).toUpperCase()
+              )}
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={profileData.name}
-                  onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  Contact Phone
-                </label>
-                <input
-                  type="tel"
-                  value={profileData.phone}
-                  onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  Email Address (Primary Admin ID)
-                </label>
-                <input
-                  type="email"
-                  disabled
-                  value={profileData.email}
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-stone-100 text-stone-500 text-sm cursor-not-allowed font-mono"
-                />
-                <p className="text-[11px] text-stone-400 mt-1">
-                  To update your primary login email, please contact corporate IT.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <button
-                type="submit"
-                className="px-6 py-2.5 bg-[#7B1F3A] hover:bg-[#5a1629] text-white text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95"
-              >
-                Save Profile Changes
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Card 2: Security & Password */}
-        <div className="bg-white rounded-2xl border border-stone-200 p-6 sm:p-8 shadow-sm">
-          <div className="flex items-center justify-between pb-4 border-b border-stone-100">
             <div>
-              <h2 className="text-base font-bold text-[#7B1F3A]">2. Security &amp; Password</h2>
-              <p className="text-xs text-stone-400">
-                Update credentials for admin portal authentication.
-              </p>
+              <label className="inline-block px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs font-semibold text-[#221C1A] hover:bg-[#FAF7F2] cursor-pointer">
+                Upload Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+              </label>
+              <p className="text-[11px] text-stone-400 mt-1">PNG, JPG or WEBP</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowPasswords(!showPasswords)}
-              className="text-xs font-semibold text-[#C4622D] hover:underline"
-            >
-              {showPasswords ? 'Hide passwords' : 'Show passwords'}
-            </button>
           </div>
 
-          {passwordNotice.text && (
-            <div
-              className={`mt-4 px-4 py-2.5 rounded-xl text-xs font-semibold border ${
-                passwordNotice.type === 'error'
-                  ? 'bg-red-50 border-red-200 text-red-700'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              }`}
-            >
-              {passwordNotice.type === 'error' ? '⚠️ ' : '✓ '}
-              {passwordNotice.text}
-            </div>
-          )}
-
-          <form onSubmit={handlePasswordSubmit} className="mt-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">
-                Current Password
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                Full Name *
               </label>
               <input
-                type={showPasswords ? 'text' : 'password'}
-                required
-                value={passwordData.currentPassword}
-                onChange={(e) =>
-                  setPasswordData({ ...passwordData, currentPassword: e.target.value })
-                }
-                placeholder="Enter current password (e.g. admin123)"
-                className="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs focus:outline-none focus:ring-1 focus:ring-[#B86544]"
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  New Password
-                </label>
-                <input
-                  type={showPasswords ? 'text' : 'password'}
-                  required
-                  value={passwordData.newPassword}
-                  onChange={(e) =>
-                    setPasswordData({ ...passwordData, newPassword: e.target.value })
-                  }
-                  placeholder="At least 6 characters"
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  Confirm New Password
-                </label>
-                <input
-                  type={showPasswords ? 'text' : 'password'}
-                  required
-                  value={passwordData.confirmPassword}
-                  onChange={(e) =>
-                    setPasswordData({ ...passwordData, confirmPassword: e.target.value })
-                  }
-                  placeholder="Repeat new password"
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]"
-                />
-              </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                Phone
+              </label>
+              <input
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs focus:outline-none focus:ring-1 focus:ring-[#B86544]"
+              />
             </div>
 
-            <div className="flex justify-end pt-2">
-              <button
-                type="submit"
-                className="px-6 py-2.5 bg-[#C4622D] hover:bg-[#b05423] text-white text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95"
-              >
-                Update Password
-              </button>
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                Email
+              </label>
+              <input
+                type="email"
+                readOnly
+                value={user?.email || ''}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] bg-stone-50 text-stone-500 text-xs"
+              />
+              <p className="text-[11px] text-stone-400 mt-1">contact admin to change</p>
             </div>
-          </form>
-        </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-semibold"
+            >
+              Save profile
+            </button>
+          </div>
+        </form>
+
+        {/* Change Password */}
+        <form
+          onSubmit={handleChangePassword}
+          className="bg-white rounded-2xl border border-[#EBE5DF] p-6 space-y-4"
+        >
+          <h2 className="text-base font-bold text-[#221C1A]">Change Password</h2>
+
+          {pwErr && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
+              {pwErr}
+            </div>
+          )}
+          {pwMsg && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-700">
+              {pwMsg}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                Current Password *
+              </label>
+              <input
+                type="password"
+                required
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                New Password *
+              </label>
+              <input
+                type="password"
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                Confirm Password *
+              </label>
+              <input
+                type="password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+              />
+            </div>
+          </div>
+
+          <p className="text-[11px] text-stone-400">
+            Must be at least 8 characters with at least one letter and one number.
+          </p>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-[#221C1A] hover:bg-stone-800 text-white text-xs font-semibold"
+            >
+              Update Password
+            </button>
+          </div>
+        </form>
       </div>
     </AdminLayout>
   );
