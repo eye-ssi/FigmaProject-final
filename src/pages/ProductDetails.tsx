@@ -2,7 +2,8 @@ import { useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
-import { mockProducts, ProductVariant } from '@/lib/mockData';
+import { ProductVariant } from '@/lib/mockData';
+import { getProducts } from '@/lib/productService';
 import { useCart } from '@/context/CartContext';
 import { JacohLogo } from '@/components/JacohLogo';
 
@@ -12,7 +13,7 @@ export function ProductDetails() {
   const { addToCart } = useCart();
 
   const product = useMemo(() => {
-    return mockProducts.find((p) => p.id === id);
+    return getProducts().find((p) => p.id === id);
   }, [id]);
 
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(() => {

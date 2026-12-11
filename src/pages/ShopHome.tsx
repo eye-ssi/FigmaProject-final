@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
-import { mockProducts, Product, ProductVariant } from '@/lib/mockData';
+import { Product, ProductVariant } from '@/lib/mockData';
+import { getProducts } from '@/lib/productService';
 import { useCart } from '@/context/CartContext';
 import { JacohLogo } from '@/components/JacohLogo';
 import { useAuth } from '@/context/AuthContext';
@@ -56,7 +57,7 @@ export function ShopHome() {
   };
 
   const filteredProducts = useMemo(() => {
-    const list = mockProducts.filter((product) => {
+    const list = getProducts().filter((product) => {
       const matchCategory = activeTab === 'All' || product.category === activeTab;
       const matchQuery =
         !queryParam ||
