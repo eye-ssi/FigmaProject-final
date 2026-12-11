@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabase';
 import { StoreAccess, useStoreInbox } from '@/lib/useStoreInbox';
 import { useState, useMemo } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
@@ -23,7 +24,11 @@ const STATUS_BADGE: Record<OrderStatus, string> = {
 export function TransactionManagement() {
   const inbox = useStoreInbox();
   const couriers = getStoreSettings().couriers;
-  const [orders, setOrders] = useState<ManagedOrder[]>(() => getOnlineOrders());
+  const [legacy, setLegacy] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [localOrders, setOrders] = useState<ManagedOrder[]>(() => localStorage.getItem('strand_orders') ? getOnlineOrders() : []);
+
+  const orders = legacy ? localOrders : inbox.orders;
 
   // Filters
   const [search, setSearch] = useState('');
@@ -57,6 +62,31 @@ export function TransactionManagement() {
     });
   }, [orders, search, dateFilter, statusFilter, courierFilter]);
 
+  async function updateLive(order: ManagedOrder, next: string) {
+    if (busy) return false;
+    setBusy(true);
+    const statuses = {Placed:'pending', Packed:'processing', Shipped:'shipped', Delivered:'delivered', Cancelled:'cancelled', Refunded:'refunded'};
+    try {
+      if (!supabase) throw new Error('Database unavailable.');
+      const {error} = await supabase.rpc('portal_change_order', {
+        token: sessionStorage.getItem('store_session'), order_id: order.id,
+        prior_status: statuses[order.status], next_status: next,
+        shipping_courier: shipCourier, tracking: shipTracking,
+      });
+      if (error) throw new Error(error.message);
+      showToast('Order updated.');
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Order update failed.';
+      showToast(message);
+      setShipError(message);
+      return false;
+    } finally {
+      await inbox.refresh();
+      setBusy(false);
+    }
+  }
+
   const handleAdvance = (order: ManagedOrder) => {
     if (order.status === 'Packed') {
       setShipTarget(order);
@@ -66,6 +96,7 @@ export function TransactionManagement() {
       return;
     }
 
+    if (!legacy) { void updateLive(order, order.status === 'Placed' ? 'processing' : 'delivered'); return; }
     const res = advanceOrderStatus(order.id);
     if (res.ok) {
       setOrders(res.orders);
@@ -73,11 +104,15 @@ export function TransactionManagement() {
     }
   };
 
-  const handleConfirmShip = (e: React.FormEvent) => {
+  const handleConfirmShip = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shipTarget) return;
     if (!shipTracking.trim()) {
       setShipError('Tracking number is required when marking an order Shipped.');
+      return;
+    }
+    if (!legacy) {
+      if (await updateLive(shipTarget, 'shipped')) setShipTarget(null);
       return;
     }
     const res = advanceOrderStatus(shipTarget.id, {
@@ -93,7 +128,9 @@ export function TransactionManagement() {
     setShipTarget(null);
   };
 
-  const handleCancel = (orderId: string) => {
+  const handleCancel = (order: ManagedOrder) => {
+    const orderId = order.id;
+    if (!legacy) { if (window.confirm('Cancel this order?')) void updateLive(order, 'cancelled'); return; }
     if (!window.confirm(`Cancel order ${orderId}? Stock will be returned to variants.`)) return;
     const res = cancelOnlineOrder(orderId);
     if (res.ok) {
@@ -102,7 +139,9 @@ export function TransactionManagement() {
     }
   };
 
-  const handleRefund = (orderId: string) => {
+  const handleRefund = (order: ManagedOrder) => {
+    const orderId = order.id;
+    if (!legacy) { if (window.confirm('Mark this order as refunded?')) void updateLive(order, 'refunded'); return; }
     if (!window.confirm(`Mark order ${orderId} as Refunded? Stock will not be changed.`)) return;
     const res = refundOnlineOrder(orderId);
     if (res.ok) {
@@ -134,18 +173,12 @@ export function TransactionManagement() {
           </div>
         )}
 
-        <section className="rounded-xl border bg-white p-4 space-y-2">
-          <h2 className="font-semibold">Live storefront orders</h2>
-          <StoreAccess state={inbox.state} />
-          {!inbox.state && !inbox.orders.length && <p>No storefront orders yet.</p>}
-          {inbox.orders.filter(o => !search || (o.id+' '+o.customerName).toLowerCase().includes(search.toLowerCase())).map(o => (
-            <div className="border-t py-2" key={o.id}><strong>{o.customerName}</strong> · ₱{o.total.toLocaleString()} · {o.status}
-              <p>{o.id} · {o.deliveryAddress}</p>
-              <p>{o.items.map(i => i.qty+' × '+i.productName).join(', ')}</p>
-            </div>
-          ))}
-        </section>
-        <h2 className="font-semibold">Orders saved in this browser</h2>
+        {localOrders.length > 0 && <label className="block text-xs font-semibold">Order source
+          <select className="ml-2 rounded border p-2" disabled={busy} value={legacy ? 'browser' : 'live'} onChange={e => setLegacy(e.target.value === 'browser')}>
+            <option value="live">Live storefront</option><option value="browser">Browser history</option>
+          </select>
+        </label>}
+        {!legacy && <StoreAccess state={inbox.state} />}
         {/* Filters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <input
@@ -210,7 +243,10 @@ export function TransactionManagement() {
                 const canCancel = o.status === 'Placed' || o.status === 'Packed';
                 return (
                   <tr key={o.id} className="hover:bg-[#FAF7F2]/60">
-                    <td className="py-3 px-4 font-mono font-bold text-[#221C1A]">{o.id}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-[#221C1A]"><details><summary className="cursor-pointer" title={o.id}>{o.id.length > 18 ? o.id.slice(0,11)+'…' : o.id}</summary>
+                      <div className="min-w-48 py-2 font-sans font-normal space-y-1"><p className="break-all">{o.id}</p>
+                        <p>{o.deliveryAddress}</p>{o.items.map((i,n) => <p key={n}>{i.qty} × {i.productName} · {i.variant}</p>)}
+                      </div></details></td>
                     <td className="py-3 px-4 font-semibold">{o.customerName}</td>
                     <td className="py-3 px-4 text-stone-600">{o.createdAt.split('T')[0]}</td>
                     <td className="py-3 px-4 text-stone-600">{o.courier}</td>
@@ -229,6 +265,7 @@ export function TransactionManagement() {
                     <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                       {nextLabel && (
                         <button
+                          disabled={busy}
                           onClick={() => handleAdvance(o)}
                           className="px-3 py-1 rounded-lg bg-[#B86544] text-white text-[11px] font-semibold hover:bg-[#a05537]"
                         >
@@ -237,7 +274,8 @@ export function TransactionManagement() {
                       )}
                       {canCancel && (
                         <button
-                          onClick={() => handleCancel(o.id)}
+                          disabled={busy}
+                          onClick={() => handleCancel(o)}
                           className="px-2.5 py-1 rounded-lg border border-red-200 text-red-600 text-[11px] font-semibold hover:bg-red-50"
                         >
                           Cancel
@@ -245,7 +283,8 @@ export function TransactionManagement() {
                       )}
                       {(o.status === 'Delivered' || o.status === 'Cancelled') && (
                         <button
-                          onClick={() => handleRefund(o.id)}
+                          disabled={busy}
+                          onClick={() => handleRefund(o)}
                           className="px-2.5 py-1 rounded-lg border border-stone-300 text-stone-700 text-[11px] font-semibold hover:bg-stone-50"
                         >
                           Refund
@@ -258,7 +297,7 @@ export function TransactionManagement() {
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={9} className="py-8 text-center text-stone-400">
-                    No orders match your filters.
+                    {!legacy && inbox.state ? inbox.state : orders.length ? 'No orders match your filters.' : 'No orders yet.'}
                   </td>
                 </tr>
               )}
@@ -319,6 +358,7 @@ export function TransactionManagement() {
                 Cancel
               </button>
               <button
+                disabled={busy}
                 type="submit"
                 className="px-4 py-2 rounded-xl bg-[#B86544] text-white text-xs font-semibold"
               >
