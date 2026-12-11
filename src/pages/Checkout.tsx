@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Smartphone, Wallet, Banknote } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { PH_LOCATIONS } from '@/lib/phLocations';
 import { createOnlineOrder } from '@/lib/orderService';
+import { createPayMongoCheckoutSession } from '@/lib/paymongoService';
 import { useCart } from '@/context/CartContext';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
-import { JacohLogo, JacohTulipIcon } from '@/components/JacohLogo';
 
 export function Checkout() {
   const { items, totalPrice, totalItems, clearCart } = useCart();
@@ -22,18 +23,12 @@ export function Checkout() {
     city: 'Taguig',
     barangay: 'Fort Bonifacio',
     postalCode: '1634',
-    gcashRef: '',
     notes: '',
   });
 
-  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [selectedPayment, setSelectedPayment] = useState<'' | 'gcash' | 'maya' | 'cod'>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orderSuccess, setOrderSuccess] = useState<{
-    orderId: string;
-    total: number;
-    address: string;
-  } | null>(null);
 
   const validate = () => {
     const errs: Record<string, string> = {};
@@ -45,55 +40,78 @@ export function Checkout() {
     if (!formData.city.trim()) errs.city = 'City / Municipality is required';
     if (!formData.barangay.trim()) errs.barangay = 'Barangay is required';
 
-    if (!formData.gcashRef.trim()) {
-      errs.gcashRef = 'GCash reference number is required';
-    } else if (formData.gcashRef.replace(/\s/g, '').length < 10) {
-      errs.gcashRef = 'Enter a valid GCash reference number (typically 13 digits)';
+    if (!selectedPayment) {
+      errs.paymentMethod = 'Please select a payment method';
     }
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate() || !selectedPayment) return;
 
     setIsSubmitting(true);
-    setTimeout(() => {
+    try {
       const generatedOrderId = `SC-${Math.floor(100000 + Math.random() * 900000)}`;
       const fullAddress = `${formData.address}, ${formData.barangay ? formData.barangay + ', ' : ''}${formData.city}${formData.province ? ', ' + formData.province : ''}`;
+      const orderItems = items.map((i) => ({
+        productId: i.productId,
+        productName: i.productName,
+        variant: i.variantLabel || 'Standard',
+        qty: i.quantity,
+        price: i.price,
+      }));
+
       createOnlineOrder({
         id: generatedOrderId,
         customerId: customer?.id || `cust-${Date.now()}`,
         customerName: formData.fullName.trim(),
-        items: items.map((i) => ({
-          productId: i.productId,
-          productName: i.productName,
-          variant: i.variantLabel || 'Standard',
-          qty: i.quantity,
-          price: i.price,
-        })),
+        items: orderItems,
         subtotal: totalPrice,
         total: totalPrice,
-        paymentMethod: 'GCash',
-        gcashRef: formData.gcashRef.trim(),
+        paymentMethod: selectedPayment,
+        paymentStatus: 'pending',
+        paymentReference: null,
+        amountPaid: null,
+        paidAt: null,
+        orderType: 'online',
+        gcashRef: '',
         deliveryAddress: fullAddress,
         courier: 'J&T Express',
         trackingNumber: '',
         createdAt: new Date().toISOString(),
       });
-      setOrderSuccess({
-        orderId: generatedOrderId,
-        total: totalPrice,
-        address: fullAddress,
-      });
+
       clearCart();
+
+      if (selectedPayment === 'cod') {
+        navigate(`/payment/success?orderId=${encodeURIComponent(generatedOrderId)}`, {
+          replace: true,
+        });
+        return;
+      }
+
+      const session = await createPayMongoCheckoutSession({
+        orderId: generatedOrderId,
+        paymentMethod: selectedPayment,
+        items: orderItems,
+        customerName: formData.fullName.trim(),
+        customerEmail: formData.email.trim(),
+      });
+
+      if (session.mockMode) {
+        navigate(session.checkoutUrl, { replace: true });
+      } else {
+        window.location.href = session.checkoutUrl;
+      }
+    } finally {
       setIsSubmitting(false);
-    }, 1200);
+    }
   };
 
-  if (items.length === 0 && !orderSuccess) {
+  if (items.length === 0) {
     return (
       <div className="min-h-screen bg-[#FAF7F2] text-[#221C1A] flex flex-col font-sans">
         <Navbar />
@@ -122,7 +140,7 @@ export function Checkout() {
           Checkout
         </h1>
         <p className="text-xs text-stone-500 mb-8">
-          Complete delivery information and submit GCash payment details.
+          Complete delivery information and choose your payment method.
         </p>
 
         <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -308,83 +326,83 @@ export function Checkout() {
               </div>
             </div>
 
-            {/* Step 2: GCash Payment */}
+            {/* Step 2: Payment Method */}
             <div className="bg-white rounded-2xl border border-[#EBE5DF] p-6 sm:p-8 shadow-sm">
               <div className="flex items-center gap-3 mb-6 pb-4 border-b border-stone-100">
                 <span className="w-6 h-6 rounded-full bg-[#B86544] text-white flex items-center justify-center font-bold text-xs">
                   2
                 </span>
                 <div className="flex-1 flex items-center justify-between">
-                  <h2 className="text-base font-bold text-[#221C1A]">GCash Payment Details</h2>
-                  <span className="text-[11px] bg-blue-50 text-blue-700 font-semibold px-2.5 py-0.5 rounded-full">
-                    📱 GCash Verified
+                  <h2 className="text-base font-bold text-[#221C1A]">Payment Method</h2>
+                  <span className="text-[11px] text-stone-500 font-medium">
+                    Select one option
                   </span>
                 </div>
               </div>
 
-              {/* GCash Box */}
-              <div className="bg-[#FAF7F2] border border-[#EBE5DF] rounded-xl p-5 mb-6">
-                <div className="flex flex-col sm:flex-row items-center gap-5">
-                  <div className="w-28 h-28 bg-white border border-[#C88A75] rounded-xl flex flex-col items-center justify-center p-2 text-center shadow-xs">
-                    <JacohTulipIcon size={24} />
-                    <span className="text-[10px] font-bold text-[#221C1A] mt-1">JACOH CORP</span>
-                    <span className="text-[9px] text-[#B86544] font-mono mt-0.5">GCash QR</span>
-                  </div>
-
-                  <div className="flex-1 text-center sm:text-left text-xs text-stone-600 space-y-1">
-                    <p className="font-bold text-[#221C1A]">Send payment to:</p>
-                    <p className="font-mono text-sm font-bold text-[#B86544]">0917-889-5226 (JACOH CORP)</p>
-                    <p>Amount Due: <strong className="text-[#221C1A]">₱{totalPrice.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</strong></p>
-                    <p className="text-[11px] text-stone-400">Copy the 13-digit Reference Number and paste it below.</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Reference Number input */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
-                    GCash Reference Number (13 Digits) *
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={20}
-                    value={formData.gcashRef}
-                    onChange={(e) => setFormData({ ...formData, gcashRef: e.target.value })}
-                    placeholder="e.g. 1002 9845 1209 1"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-mono tracking-wider focus:outline-none focus:ring-1 focus:ring-[#B86544] ${
-                      errors.gcashRef ? 'border-red-500 bg-red-50' : 'border-[#EBE5DF]'
-                    }`}
-                  />
-                  {errors.gcashRef && (
-                    <p className="text-red-600 text-[11px] mt-1">{errors.gcashRef}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
-                    Upload Screenshot (Optional)
-                  </label>
-                  <div className="border border-[#EBE5DF] rounded-xl p-3 bg-stone-50/50 flex items-center justify-between">
-                    <span className="text-xs text-stone-500 truncate max-w-xs">
-                      {receiptFile ? receiptFile.name : 'No file chosen (optional)'}
-                    </span>
-                    <label className="cursor-pointer px-3 py-1 bg-white border border-stone-300 rounded-lg text-xs font-medium text-stone-700 hover:bg-stone-100">
-                      Browse
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          if (e.target.files && e.target.files[0]) {
-                            setReceiptFile(e.target.files[0]);
-                          }
-                        }}
-                      />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  {
+                    id: 'gcash' as const,
+                    label: 'GCash',
+                    subtitle: 'Pay online via PayMongo',
+                    Icon: Smartphone,
+                  },
+                  {
+                    id: 'maya' as const,
+                    label: 'Maya',
+                    subtitle: 'Pay online via PayMongo',
+                    Icon: Wallet,
+                  },
+                  {
+                    id: 'cod' as const,
+                    label: 'Cash on Delivery',
+                    subtitle: 'Pay cash when delivered',
+                    Icon: Banknote,
+                  },
+                ].map(({ id, label, subtitle, Icon }) => {
+                  const isSelected = selectedPayment === id;
+                  return (
+                    <label
+                      key={id}
+                      className={`cursor-pointer rounded-xl border p-4 flex flex-col gap-2 transition-all ${
+                        isSelected
+                          ? 'border-[#B86544] bg-[#FAF7F2] ring-1 ring-[#B86544]'
+                          : 'border-[#EBE5DF] bg-white hover:border-[#C88A75]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="w-9 h-9 rounded-lg bg-[#FAF7F2] border border-[#EBE5DF] flex items-center justify-center text-[#B86544]">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value={id}
+                          checked={isSelected}
+                          onChange={() => {
+                            setSelectedPayment(id);
+                            if (errors.paymentMethod) {
+                              const nextErrs = { ...errors };
+                              delete nextErrs.paymentMethod;
+                              setErrors(nextErrs);
+                            }
+                          }}
+                          className="accent-[#B86544]"
+                        />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-[#221C1A]">{label}</p>
+                        <p className="text-[11px] text-stone-500 mt-0.5">{subtitle}</p>
+                      </div>
                     </label>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
+
+              {errors.paymentMethod && (
+                <p className="text-red-600 text-[11px] mt-3 font-medium">{errors.paymentMethod}</p>
+              )}
             </div>
 
           </div>
@@ -440,51 +458,22 @@ export function Checkout() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="mt-6 w-full py-3.5 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2"
+                className="mt-6 w-full py-3.5 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {isSubmitting ? 'Confirming Payment...' : 'Place Order via GCash'}
+                {isSubmitting
+                  ? 'Processing Order...'
+                  : selectedPayment === 'gcash'
+                    ? 'Proceed to GCash'
+                    : selectedPayment === 'maya'
+                      ? 'Proceed to Maya'
+                      : selectedPayment === 'cod'
+                        ? 'Place Order (Cash on Delivery)'
+                        : 'Place Order'}
               </button>
             </div>
           </div>
         </form>
       </main>
-
-      {/* Success Modal */}
-      {orderSuccess && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-8 text-center shadow-xl border border-stone-200">
-            <JacohTulipIcon size={40} className="mx-auto mb-3" />
-            <h3 className="text-2xl font-serif font-bold text-[#221C1A]">
-              Order Confirmed
-            </h3>
-            <p className="text-stone-500 text-xs mt-2">
-              Thank you for choosing Strand &amp; Co. by JACOH.
-            </p>
-
-            <div className="mt-6 bg-[#FAF7F2] p-4 rounded-xl text-left border border-[#EBE5DF] space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-stone-500">Order ID:</span>
-                <span className="font-mono font-bold text-[#B86544]">{orderSuccess.orderId}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-stone-500">Total:</span>
-                <span className="font-bold">₱{orderSuccess.total.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-stone-500">Payment:</span>
-                <span className="font-semibold text-blue-600">GCash Verified</span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => navigate('/')}
-              className="mt-6 w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl"
-            >
-              Back to Collection
-            </button>
-          </div>
-        </div>
-      )}
 
       <footer className="mt-auto bg-[#1F1816] text-[#E8DFD8] border-t border-stone-800 py-8 px-4 text-center text-xs text-stone-400">
         <p>© 2026 Strand &amp; Co., a JACOH Corp company. All rights reserved.</p>

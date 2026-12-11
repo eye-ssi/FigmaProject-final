@@ -21,6 +21,12 @@ export interface WalkInSale {
   discount: number;
   total: number;
   paymentMethod: string;
+  paymentStatus?: 'paid' | 'refunded';
+  orderType?: 'walk_in';
+  amountPaid?: number;
+  paidAt?: string;
+  cashReceived?: number;
+  changeGiven?: number;
   notes: string;
   recordedBy: string;
   status: 'Delivered' | 'Completed' | 'Refunded';
@@ -44,6 +50,7 @@ export function createWalkInSale(input: {
   items: WalkInSaleItem[];
   discount: number;
   paymentMethod: string;
+  cashReceived?: number;
   notes: string;
   recordedBy: string;
 }): { ok: true; sale: WalkInSale; sales: WalkInSale[] } | { ok: false; error: string } {
@@ -98,6 +105,15 @@ export function createWalkInSale(input: {
     }
   }
 
+  const total = subtotal - discount;
+  const isCash = input.paymentMethod.trim().toLowerCase() === 'cash';
+  const cashReceived = isCash && input.cashReceived !== undefined ? Number(input.cashReceived) : total;
+  if (isCash && input.cashReceived !== undefined && cashReceived < total) {
+    return { ok: false, error: 'Cash received cannot be less than the total due.' };
+  }
+  const changeGiven = isCash ? Math.max(0, cashReceived - total) : 0;
+  const now = new Date().toISOString();
+
   const sale: WalkInSale = {
     id: saleId,
     customerId: input.customerId,
@@ -105,12 +121,18 @@ export function createWalkInSale(input: {
     items: input.items,
     subtotal,
     discount,
-    total: subtotal - discount,
+    total,
     paymentMethod: input.paymentMethod,
+    paymentStatus: 'paid',
+    orderType: 'walk_in',
+    amountPaid: total,
+    paidAt: now,
+    cashReceived: isCash ? cashReceived : undefined,
+    changeGiven: isCash ? changeGiven : undefined,
     notes: input.notes.trim(),
     recordedBy: input.recordedBy,
     status: 'Delivered',
-    createdAt: new Date().toISOString(),
+    createdAt: now,
   };
 
   const updatedSales = [sale, ...existing];

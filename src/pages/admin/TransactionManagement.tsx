@@ -1,14 +1,28 @@
 import { useState, useMemo } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import { useAuth } from '@/context/AuthContext';
 import { getStoreSettings } from '@/lib/storeSettings';
 import {
   advanceOrderStatus,
   cancelOnlineOrder,
+  formatPaymentMethodLabel,
   getOnlineOrders,
   ManagedOrder,
+  markOrderPaid,
+  normalizePaymentMethod,
   OrderStatus,
+  PaymentMethodCode,
+  PaymentStatus,
   refundOnlineOrder,
 } from '@/lib/orderService';
+
+const PAYMENT_STATUS_BADGE: Record<PaymentStatus, string> = {
+  pending: 'bg-amber-100 text-amber-800',
+  paid: 'bg-emerald-100 text-emerald-700',
+  failed: 'bg-red-100 text-red-700',
+  cancelled: 'bg-stone-200 text-stone-700',
+  refunded: 'bg-purple-100 text-purple-700',
+};
 
 const STATUS_BADGE: Record<OrderStatus, string> = {
   Placed: 'bg-yellow-100 text-yellow-800',
@@ -20,6 +34,7 @@ const STATUS_BADGE: Record<OrderStatus, string> = {
 };
 
 export function TransactionManagement() {
+  const { user } = useAuth();
   const couriers = getStoreSettings().couriers;
   const [orders, setOrders] = useState<ManagedOrder[]>(() => getOnlineOrders());
 
@@ -28,6 +43,8 @@ export function TransactionManagement() {
   const [dateFilter, setDateFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | OrderStatus>('All');
   const [courierFilter, setCourierFilter] = useState('All');
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState<'All' | PaymentMethodCode>('All');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState<'All' | PaymentStatus>('All');
 
   // Shipped Modal
   const [shipTarget, setShipTarget] = useState<ManagedOrder | null>(null);
@@ -51,9 +68,34 @@ export function TransactionManagement() {
       const matchDate = !dateFilter || o.createdAt.split('T')[0] === dateFilter;
       const matchStatus = statusFilter === 'All' || o.status === statusFilter;
       const matchCourier = courierFilter === 'All' || o.courier === courierFilter;
-      return matchSearch && matchDate && matchStatus && matchCourier;
+      const matchPayMethod =
+        paymentMethodFilter === 'All' ||
+        normalizePaymentMethod(o.paymentMethod) === paymentMethodFilter;
+      const matchPayStatus =
+        paymentStatusFilter === 'All' || o.paymentStatus === paymentStatusFilter;
+      return (
+        matchSearch &&
+        matchDate &&
+        matchStatus &&
+        matchCourier &&
+        matchPayMethod &&
+        matchPayStatus
+      );
     });
-  }, [orders, search, dateFilter, statusFilter, courierFilter]);
+  }, [orders, search, dateFilter, statusFilter, courierFilter, paymentMethodFilter, paymentStatusFilter]);
+
+  const handleMarkPaid = (order: ManagedOrder) => {
+    const res = markOrderPaid(
+      order.id,
+      `COD-${Date.now().toString(36).toUpperCase()}`,
+      order.total,
+      user?.name || user?.email || 'Staff'
+    );
+    if (res.ok) {
+      setOrders(res.orders);
+      showToast(`Order ${order.id} marked as Paid.`);
+    }
+  };
 
   const handleAdvance = (order: ManagedOrder) => {
     if (order.status === 'Packed') {
@@ -133,7 +175,7 @@ export function TransactionManagement() {
         )}
 
         {/* Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <input
             type="text"
             placeholder="Search by order ID or customer..."
@@ -172,6 +214,29 @@ export function TransactionManagement() {
               </option>
             ))}
           </select>
+          <select
+            value={paymentMethodFilter}
+            onChange={(e) => setPaymentMethodFilter(e.target.value as 'All' | PaymentMethodCode)}
+            className="px-3 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs"
+          >
+            <option value="All">All Methods</option>
+            <option value="gcash">GCash</option>
+            <option value="maya">Maya</option>
+            <option value="cod">Cash on Delivery</option>
+            <option value="cash">Cash</option>
+          </select>
+          <select
+            value={paymentStatusFilter}
+            onChange={(e) => setPaymentStatusFilter(e.target.value as 'All' | PaymentStatus)}
+            className="px-3 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs"
+          >
+            <option value="All">All Payment Status</option>
+            <option value="pending">Pending</option>
+            <option value="paid">Paid</option>
+            <option value="failed">Failed</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="refunded">Refunded</option>
+          </select>
         </div>
 
         {/* Table */}
@@ -201,7 +266,20 @@ export function TransactionManagement() {
                     <td className="py-3 px-4 text-stone-600">{o.createdAt.split('T')[0]}</td>
                     <td className="py-3 px-4 text-stone-600">{o.courier}</td>
                     <td className="py-3 px-4 font-mono text-stone-600">{o.trackingNumber || '—'}</td>
-                    <td className="py-3 px-4">{o.paymentMethod}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex flex-col gap-1 items-start">
+                        <span className="font-semibold text-[#221C1A]">
+                          {formatPaymentMethodLabel(o.paymentMethod)}
+                        </span>
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            PAYMENT_STATUS_BADGE[o.paymentStatus]
+                          }`}
+                        >
+                          {o.paymentStatus}
+                        </span>
+                      </div>
+                    </td>
                     <td className="py-3 px-4">
                       <span
                         className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold ${STATUS_BADGE[o.status]}`}
@@ -213,6 +291,16 @@ export function TransactionManagement() {
                       ₱{o.total.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
                     </td>
                     <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                      {o.paymentMethod === 'cod' &&
+                        o.paymentStatus === 'pending' &&
+                        o.status !== 'Cancelled' && (
+                          <button
+                            onClick={() => handleMarkPaid(o)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700"
+                          >
+                            Mark Paid
+                          </button>
+                        )}
                       {nextLabel && (
                         <button
                           onClick={() => handleAdvance(o)}

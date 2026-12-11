@@ -5,6 +5,25 @@ import { deductStockFIFO, restoreBatchesForOrder } from './batchService';
 
 export type OrderStatus = 'Placed' | 'Packed' | 'Shipped' | 'Delivered' | 'Cancelled' | 'Refunded';
 export type CanonicalStatus = 'Pending' | 'Processing' | 'Completed' | 'Cancelled' | 'Refunded';
+export type PaymentMethodCode = 'gcash' | 'maya' | 'cod' | 'cash';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded';
+export type OrderType = 'online' | 'walk_in';
+
+export function normalizePaymentMethod(method?: string): PaymentMethodCode {
+  const m = (method || '').trim().toLowerCase();
+  if (m === 'maya' || m === 'paymaya') return 'maya';
+  if (m === 'cod' || m === 'cash on delivery') return 'cod';
+  if (m === 'cash') return 'cash';
+  return 'gcash';
+}
+
+export function formatPaymentMethodLabel(method?: string): string {
+  const code = normalizePaymentMethod(method);
+  if (code === 'gcash') return 'GCash';
+  if (code === 'maya') return 'Maya';
+  if (code === 'cod') return 'Cash on Delivery';
+  return 'Cash';
+}
 
 export function toCanonicalStatus(status: string): CanonicalStatus {
   const s = (status || '').toLowerCase();
@@ -51,6 +70,11 @@ export interface ManagedOrder {
   total: number;
   status: OrderStatus;
   paymentMethod: string;
+  paymentStatus: PaymentStatus;
+  paymentReference?: string | null;
+  amountPaid?: number | null;
+  paidAt?: string | null;
+  orderType: OrderType;
   gcashRef: string;
   deliveryAddress: string;
   courier: string;
@@ -74,9 +98,34 @@ export function mapLegacyStatus(status: string): OrderStatus {
 }
 
 function normalizeOrder(o: Order | ManagedOrder): ManagedOrder {
+  const status = mapLegacyStatus(o.status);
+  const methodCode = normalizePaymentMethod(o.paymentMethod);
+  const existingPaymentStatus = (o as ManagedOrder).paymentStatus;
+  const inferredPaymentStatus: PaymentStatus =
+    existingPaymentStatus ||
+    (status === 'Refunded'
+      ? 'refunded'
+      : status === 'Cancelled'
+        ? 'cancelled'
+        : methodCode === 'cod' && status !== 'Delivered'
+          ? 'pending'
+          : o.gcashRef || status === 'Delivered'
+            ? 'paid'
+            : 'pending');
+
   return {
     ...o,
-    status: mapLegacyStatus(o.status),
+    status,
+    paymentMethod: methodCode,
+    paymentStatus: inferredPaymentStatus,
+    paymentReference: (o as ManagedOrder).paymentReference ?? (o.gcashRef || null),
+    amountPaid:
+      (o as ManagedOrder).amountPaid ??
+      (inferredPaymentStatus === 'paid' ? o.total : null),
+    paidAt:
+      (o as ManagedOrder).paidAt ??
+      (inferredPaymentStatus === 'paid' ? o.createdAt : null),
+    orderType: (o as ManagedOrder).orderType || 'online',
     courier: (o as ManagedOrder).courier || 'J&T Express',
     trackingNumber: (o as ManagedOrder).trackingNumber || '',
   };
@@ -101,23 +150,157 @@ export function saveOnlineOrders(orders: ManagedOrder[]): void {
   localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
 }
 
-export function createOnlineOrder(order: Omit<ManagedOrder, 'status'>): ManagedOrder[] {
+export function createOnlineOrder(
+  order: Omit<ManagedOrder, 'status' | 'paymentStatus' | 'orderType'> & {
+    paymentStatus?: PaymentStatus;
+    orderType?: OrderType;
+  }
+): ManagedOrder[] {
   const products = getProducts();
-  for (const item of order.items) {
+  let computedSubtotal = 0;
+  const authoritativeItems = order.items.map((item) => {
     const prod = products.find((p) => p.id === item.productId);
     const variant = prod?.variants.find(
       (v) => v.label === item.variant || v.id === item.variant
     );
+    const unitPrice = Number(variant?.price ?? prod?.price ?? item.price);
+    const qty = Math.max(1, Number(item.qty || 1));
+    computedSubtotal += unitPrice * qty;
     if (prod && variant) {
-      deductStockFIFO(variant.id, Number(item.qty || 0), order.id, prod.id, variant.sku);
+      deductStockFIFO(variant.id, qty, order.id, prod.id, variant.sku);
     }
-  }
+    return { ...item, qty, price: unitPrice };
+  });
 
   const existing = getOnlineOrders();
-  const newOrder: ManagedOrder = { ...order, status: 'Placed' };
+  const methodCode = normalizePaymentMethod(order.paymentMethod);
+  const newOrder: ManagedOrder = {
+    ...order,
+    items: authoritativeItems,
+    subtotal: computedSubtotal > 0 ? computedSubtotal : order.subtotal,
+    total: computedSubtotal > 0 ? computedSubtotal : order.total,
+    status: 'Placed',
+    paymentMethod: methodCode,
+    paymentStatus: order.paymentStatus ?? 'pending',
+    paymentReference: order.paymentReference ?? (order.gcashRef || null),
+    amountPaid: order.amountPaid ?? null,
+    paidAt: order.paidAt ?? null,
+    orderType: order.orderType ?? 'online',
+  };
   const updated = [newOrder, ...existing];
   saveOnlineOrders(updated);
   return updated;
+}
+
+export function getOnlineOrderById(orderId: string): ManagedOrder | undefined {
+  return getOnlineOrders().find((o) => o.id === orderId);
+}
+
+export function markOrderPaid(
+  orderId: string,
+  paymentReference: string,
+  amountPaid?: number,
+  actor = 'System'
+): { ok: true; order: ManagedOrder; orders: ManagedOrder[]; duplicate?: boolean } | { ok: false; error: string } {
+  const orders = getOnlineOrders();
+  const target = orders.find((o) => o.id === orderId);
+  if (!target) return { ok: false, error: 'Order not found.' };
+
+  // Idempotency guard: do not process the same paid order twice
+  if (target.paymentStatus === 'paid') {
+    return { ok: true, order: target, orders, duplicate: true };
+  }
+
+  const now = new Date().toISOString();
+  const paidOrder: ManagedOrder = {
+    ...target,
+    paymentStatus: 'paid',
+    paymentReference: paymentReference || target.paymentReference || `PAY-${Date.now()}`,
+    gcashRef: paymentReference || target.gcashRef,
+    amountPaid: amountPaid ?? target.total,
+    paidAt: now,
+    statusHistory: [
+      ...(target.statusHistory || []),
+      {
+        status: 'Paid',
+        timestamp: now,
+        actor,
+        note: `Payment confirmed (${formatPaymentMethodLabel(target.paymentMethod)}, Ref: ${paymentReference})`,
+      },
+    ],
+  };
+
+  const updated = orders.map((o) => (o.id === orderId ? paidOrder : o));
+  saveOnlineOrders(updated);
+  logActivity({
+    module: 'Orders',
+    action: `Payment marked paid for ${orderId} (${formatPaymentMethodLabel(target.paymentMethod)})`,
+    result: `Ref: ${paymentReference}`,
+    person: actor,
+  });
+  return { ok: true, order: paidOrder, orders: updated };
+}
+
+export function markOrderPaymentFailed(
+  orderId: string,
+  paymentStatus: 'failed' | 'cancelled' = 'failed',
+  actor = 'System'
+): { ok: true; order: ManagedOrder; orders: ManagedOrder[] } | { ok: false; error: string } {
+  const orders = getOnlineOrders();
+  const target = orders.find((o) => o.id === orderId);
+  if (!target) return { ok: false, error: 'Order not found.' };
+  if (target.paymentStatus === 'paid') {
+    return { ok: false, error: 'Paid orders cannot be marked failed.' };
+  }
+
+  const now = new Date().toISOString();
+  const updatedOrder: ManagedOrder = {
+    ...target,
+    paymentStatus,
+    statusHistory: [
+      ...(target.statusHistory || []),
+      {
+        status: paymentStatus === 'cancelled' ? 'Payment Cancelled' : 'Payment Failed',
+        timestamp: now,
+        actor,
+        note: `Online payment ${paymentStatus}`,
+      },
+    ],
+  };
+  const updated = orders.map((o) => (o.id === orderId ? updatedOrder : o));
+  saveOnlineOrders(updated);
+  return { ok: true, order: updatedOrder, orders: updated };
+}
+
+export function switchOrderToCod(
+  orderId: string
+): { ok: true; order: ManagedOrder; orders: ManagedOrder[] } | { ok: false; error: string } {
+  const orders = getOnlineOrders();
+  const target = orders.find((o) => o.id === orderId);
+  if (!target) return { ok: false, error: 'Order not found.' };
+  if (target.paymentStatus === 'paid') {
+    return { ok: false, error: 'Order is already paid.' };
+  }
+
+  const now = new Date().toISOString();
+  const updatedOrder: ManagedOrder = {
+    ...target,
+    paymentMethod: 'cod',
+    paymentStatus: 'pending',
+    paymentReference: null,
+    statusHistory: [
+      ...(target.statusHistory || []),
+      {
+        status: 'Payment Method Updated',
+        timestamp: now,
+        actor: 'Customer',
+        note: 'Switched payment method to Cash on Delivery',
+      },
+    ],
+  };
+  const updated = orders.map((o) => (o.id === orderId ? updatedOrder : o));
+  saveOnlineOrders(updated);
+  return { ok: true, order: updatedOrder, orders: updated };
 }
 
 export function advanceOrderStatus(

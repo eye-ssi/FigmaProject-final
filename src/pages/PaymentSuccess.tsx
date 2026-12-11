@@ -1,0 +1,123 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Clock } from 'lucide-react';
+import { Navbar } from '@/components/Navbar';
+import {
+  formatPaymentMethodLabel,
+  getOnlineOrderById,
+  ManagedOrder,
+} from '@/lib/orderService';
+import { verifyPayMongoPaymentStatus } from '@/lib/paymongoService';
+
+export function PaymentSuccess() {
+  const [searchParams] = useSearchParams();
+  const orderId = searchParams.get('orderId') || '';
+  const sessionId = searchParams.get('sessionId');
+
+  const [order, setOrder] = useState<ManagedOrder | undefined>(() =>
+    getOnlineOrderById(orderId)
+  );
+  const [checking, setChecking] = useState(Boolean(sessionId && !sessionId.startsWith('MOCK-')));
+
+  useEffect(() => {
+    if (!orderId) return;
+    if (sessionId && !sessionId.startsWith('MOCK-')) {
+      setChecking(true);
+      verifyPayMongoPaymentStatus(orderId, sessionId).then((res) => {
+        if (res.order) setOrder(res.order);
+        setChecking(false);
+      });
+    } else {
+      setOrder(getOnlineOrderById(orderId));
+    }
+  }, [orderId, sessionId]);
+
+  const isCod = order?.paymentMethod === 'cod';
+  const isPaid = order?.paymentStatus === 'paid';
+
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] text-[#221C1A] flex flex-col font-sans">
+      <Navbar />
+
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="bg-white rounded-2xl border border-[#EBE5DF] shadow-sm p-8 w-full max-w-md text-center">
+          {isPaid ? (
+            <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
+          ) : (
+            <Clock className="w-12 h-12 text-[#B86544] mx-auto mb-3" />
+          )}
+
+          <h1 className="text-2xl font-serif font-bold text-[#221C1A]">
+            {checking
+              ? 'Verifying Payment...'
+              : isCod
+                ? 'Order Confirmed'
+                : isPaid
+                  ? 'Payment Successful'
+                  : 'Order Received'}
+          </h1>
+
+          <p className="text-xs text-stone-500 mt-1.5">
+            {isCod
+              ? 'Your Cash on Delivery order has been placed. Please prepare exact cash upon delivery.'
+              : isPaid
+                ? 'Thank you for your purchase with Strand & Co. by JACOH.'
+                : 'Your order is awaiting payment confirmation from PayMongo.'}
+          </p>
+
+          {order ? (
+            <div className="mt-6 bg-[#FAF7F2] p-4 rounded-xl text-left border border-[#EBE5DF] space-y-2.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-stone-500">Order Number</span>
+                <span className="font-mono font-bold text-[#221C1A]">{order.id}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Amount</span>
+                <span className="font-bold text-[#B86544]">
+                  ₱{order.total.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Payment Method</span>
+                <span className="font-semibold text-[#221C1A]">
+                  {formatPaymentMethodLabel(order.paymentMethod)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Payment Status</span>
+                <span
+                  className={`font-semibold px-2 py-0.5 rounded-full text-[11px] uppercase ${
+                    isPaid
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {order.paymentStatus}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Reference Number</span>
+                <span className="font-mono font-semibold text-[#221C1A]">
+                  {order.paymentReference || (isCod ? 'Pay on delivery' : 'Pending')}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 bg-[#FAF7F2] p-4 rounded-xl border border-[#EBE5DF] text-xs text-stone-500">
+              Order ID: <span className="font-mono font-bold text-[#221C1A]">{orderId || 'N/A'}</span>
+            </div>
+          )}
+
+          <Link
+            to="/shop"
+            className="mt-6 inline-block w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl transition-colors"
+          >
+            Continue Shopping
+          </Link>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default PaymentSuccess;

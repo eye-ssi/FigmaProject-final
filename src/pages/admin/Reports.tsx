@@ -35,6 +35,24 @@ export function Reports() {
     [fromDate, toDate, breakdownBy]
   );
 
+  const paymentMethodTotals = useMemo(() => {
+    const pm = computeSalesAnalytics(fromDate, toDate, 'Payment method');
+    const totals: Record<'GCash' | 'Maya' | 'Cash on Delivery' | 'Cash', number> = {
+      GCash: 0,
+      Maya: 0,
+      'Cash on Delivery': 0,
+      Cash: 0,
+    };
+    for (const row of pm.breakdown) {
+      const k = row.group.trim().toLowerCase();
+      if (k === 'gcash') totals.GCash += row.revenue;
+      else if (k === 'maya' || k === 'paymaya') totals.Maya += row.revenue;
+      else if (k === 'cod' || k === 'cash on delivery') totals['Cash on Delivery'] += row.revenue;
+      else if (k === 'cash') totals.Cash += row.revenue;
+    }
+    return totals;
+  }, [fromDate, toDate]);
+
   const products = getProducts();
   const threshold = getStoreSettings().receipt.lowStockThreshold;
 
@@ -187,6 +205,23 @@ export function Reports() {
           <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
             <p className="text-[10px] font-bold uppercase text-stone-400">Units Sold</p>
             <p className="text-xl font-bold text-[#B86544] mt-1">{analytics.unitsSold}</p>
+          </div>
+        </div>
+
+        {/* Payment Method Breakdown */}
+        <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3">
+            Payment Method Breakdown
+          </h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {(['GCash', 'Maya', 'Cash on Delivery', 'Cash'] as const).map((method) => (
+              <div key={method} className="rounded-xl bg-[#FAF7F2] border border-[#EBE5DF] p-3">
+                <p className="text-[11px] font-semibold text-stone-500">{method}</p>
+                <p className="text-base font-bold text-[#221C1A] mt-0.5">
+                  ₱{paymentMethodTotals[method].toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
 

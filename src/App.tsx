@@ -15,6 +15,9 @@ const LandingPage = lazy(() => import('@/pages/LandingPage').then(module => ({ d
 const ProductDetails = lazy(() => import('@/pages/ProductDetails').then(module => ({ default: module.ProductDetails })));
 const Cart = lazy(() => import('@/pages/Cart').then(module => ({ default: module.Cart })));
 const Checkout = lazy(() => import('@/pages/Checkout').then(module => ({ default: module.Checkout })));
+const PaymentSimulate = lazy(() => import('@/pages/PaymentSimulate').then(module => ({ default: module.PaymentSimulate })));
+const PaymentSuccess = lazy(() => import('@/pages/PaymentSuccess').then(module => ({ default: module.PaymentSuccess })));
+const PaymentFailed = lazy(() => import('@/pages/PaymentFailed').then(module => ({ default: module.PaymentFailed })));
 
 // Admin pages
 const Dashboard = lazy(() => import('@/pages/admin/Dashboard').then(module => ({ default: module.Dashboard })));
@@ -150,6 +153,9 @@ function PageContent() {
               </CustomerProtectedRoute>
             }
           />
+          <Route path="/payment/simulate" element={<PaymentSimulate />} />
+          <Route path="/payment/success" element={<PaymentSuccess />} />
+          <Route path="/payment/failed" element={<PaymentFailed />} />
 
           {/* ── Legacy admin login redirect ── */}
           <Route path="/admin-login" element={<Navigate to="/login" replace />} />

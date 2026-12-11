@@ -37,6 +37,7 @@ export function Sales() {
   });
   const [discount, setDiscount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState<string>(() => enabledPayments[0] || 'Cash');
+  const [cashReceived, setCashReceived] = useState<string>('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
 
@@ -112,6 +113,12 @@ export function Sales() {
       setFormError('Discount cannot exceed the subtotal.');
       return;
     }
+    const isCash = paymentMethod.trim().toLowerCase() === 'cash';
+    const parsedCash = cashReceived.trim() === '' ? total : Number(cashReceived);
+    if (isCash && parsedCash < total) {
+      setFormError('Cash received cannot be less than the total due.');
+      return;
+    }
 
     const res = createWalkInSale({
       customerId,
@@ -119,6 +126,7 @@ export function Sales() {
       items: resolvedItems,
       discount: safeDiscount,
       paymentMethod,
+      cashReceived: isCash ? parsedCash : undefined,
       notes,
       recordedBy: user?.name || user?.email || 'Staff',
     });
@@ -132,6 +140,7 @@ export function Sales() {
     setProducts(getProducts().filter((p) => p.status === 'Active'));
     setShowForm(false);
     setDiscount(0);
+    setCashReceived('');
     setNotes('');
     setReceiptSale(res.sale);
   };
@@ -342,6 +351,33 @@ export function Sales() {
                 />
               </div>
             </div>
+
+            {paymentMethod.trim().toLowerCase() === 'cash' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FAF7F2] border border-[#EBE5DF] rounded-xl p-4">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
+                    Cash Received (₱)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={cashReceived}
+                    onChange={(e) => setCashReceived(e.target.value)}
+                    placeholder={total.toFixed(2)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-[#EBE5DF] bg-white text-xs"
+                  />
+                </div>
+                <div className="flex flex-col justify-center">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                    Change Due
+                  </span>
+                  <span className="text-lg font-extrabold text-emerald-700 mt-0.5">
+                    ₱{Math.max(0, (cashReceived.trim() === '' ? total : Number(cashReceived) || 0) - total).toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Live Totals */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#EBE5DF]">
