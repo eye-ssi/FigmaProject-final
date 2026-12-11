@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabase';
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { getPortalUsers } from '@/lib/usersService';
 import { logActivity } from '@/lib/activityService';
@@ -14,7 +15,7 @@ export type AdminUser = {
 
 type AuthContextType = {
   user: AdminUser | null;
-  login: (email: string, password: string) => boolean;
+  login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   isAuthenticated: boolean;
 };
@@ -30,7 +31,7 @@ function normalizeRole(role: string): AdminRole {
 
 export const AuthContext = createContext<AuthContextType>({
   user: null,
-  login: () => false,
+  login: async () => false,
   logout: () => {},
   isAuthenticated: false,
 });
@@ -57,9 +58,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const login = (email: string, password: string): boolean => {
+  const login = async (email: string, password: string): Promise<boolean> => {
     const normalizedEmail = email.trim().toLowerCase();
 
+    sessionStorage.removeItem('store_session');
+    if (['admin@jacoh.com','manager@jacoh.com'].includes(normalizedEmail)) {
+      if (!supabase) throw new Error('Store database unavailable.');
+      const {data,error} = await supabase.rpc('portal_sign_in',{login_email:normalizedEmail,login_password:password});
+      if (error || !data) throw new Error('Store sign-in failed. Check your credentials.');
+      const owner = normalizedEmail === 'admin@jacoh.com';
+      const adminUser: AdminUser = {email:normalizedEmail,name:owner ? 'Admin' : 'Manager',role:owner ? 'owner' : 'staff'};
+      sessionStorage.setItem('store_session',data);
+      setUser(adminUser);
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(adminUser));
+      return true;
+    }
     // Check portal users (Owner & Staff) from usersService
     const portalUsers = getPortalUsers();
     const portalMatch = portalUsers.find(
@@ -93,6 +106,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = (): void => {
+    const token = sessionStorage.getItem('store_session');
+    sessionStorage.removeItem('store_session');
+    if (token && supabase) void Promise.resolve(supabase.rpc('portal_sign_out',{token})).catch(() => {});
     if (user) {
       logActivity({
         module: 'Login',
