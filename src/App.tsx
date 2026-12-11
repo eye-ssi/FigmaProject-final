@@ -29,6 +29,10 @@ import { Reports } from '@/pages/admin/Reports';
 import { UserManagement } from '@/pages/admin/UserManagement';
 import { ProfileSettings } from '@/pages/admin/ProfileSettings';
 import { LogoutConfirmation } from '@/pages/admin/LogoutConfirmation';
+import { Sales } from '@/pages/admin/Sales';
+import { CustomerFeedback } from '@/pages/admin/CustomerFeedback';
+import { Activity } from '@/pages/admin/Activity';
+import { StoreSettings } from '@/pages/admin/StoreSettings';
 
 function AdminRoutes() {
   return (
@@ -36,13 +40,73 @@ function AdminRoutes() {
       <Routes>
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="products" element={<ProductManagement />} />
-        <Route path="products/new" element={<AddEditProduct />} />
-        <Route path="products/:id/edit" element={<AddEditProduct />} />
+        <Route
+          path="products/new"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <AddEditProduct />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="products/:id/edit"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <AddEditProduct />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="sales" element={<Sales />} />
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="transactions" element={<TransactionManagement />} />
-        <Route path="customers" element={<CustomerManagement />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="users" element={<UserManagement />} />
+        <Route
+          path="customers"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <CustomerManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="feedback"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <CustomerFeedback />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="reports"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <Reports />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <UserManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="activity"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <Activity />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="store-settings"
+          element={
+            <ProtectedRoute allowedRoles={['owner']}>
+              <StoreSettings />
+            </ProtectedRoute>
+          }
+        />
         <Route path="settings" element={<ProfileSettings />} />
         <Route path="logout" element={<LogoutConfirmation />} />
         <Route path="*" element={<Navigate to="dashboard" replace />} />

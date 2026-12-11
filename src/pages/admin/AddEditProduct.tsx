@@ -1,7 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { mockProducts, Product, ProductVariant } from '@/lib/mockData';
+import {
+  getProductById,
+  saveProduct,
+  isSkuUnique,
+  ManagedProduct,
+  ManagedVariant,
+} from '@/lib/productService';
+import { getSuppliers } from '@/lib/inventoryService';
 
 const CATEGORIES = [
   'Shampoo',
@@ -16,12 +23,16 @@ export function AddEditProduct() {
   const navigate = useNavigate();
   const isEditing = Boolean(id);
 
+  const suppliers = getSuppliers();
   const [formData, setFormData] = useState({
     name: '',
     sku: '',
     category: CATEGORIES[0],
+    supplierId: '',
     description: '',
     price: 499,
+    costPrice: 0,
+    status: 'Active' as 'Active' | 'Inactive',
     weight: '250ml',
     stock: 25,
   });
@@ -30,20 +41,25 @@ export function AddEditProduct() {
     'https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo',
   ]);
 
-  const [variants, setVariants] = useState<ProductVariant[]>([]);
+  const [variants, setVariants] = useState<ManagedVariant[]>([
+    { id: 'v1', label: '250ml', sku: '', price: 499, stock: 25 },
+  ]);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (isEditing && id) {
-      const existing = mockProducts.find((p) => p.id === id);
+      const existing = getProductById(id);
       if (existing) {
         setFormData({
           name: existing.name,
           sku: existing.sku,
           category: existing.category,
+          supplierId: existing.supplierId || '',
           description: existing.description,
           price: existing.price,
+          costPrice: existing.costPrice ?? 0,
+          status: existing.status ?? 'Active',
           weight: existing.weight,
           stock: existing.stock,
         });
@@ -75,9 +91,10 @@ export function AddEditProduct() {
   };
 
   const handleAddVariant = () => {
-    const newVariant: ProductVariant = {
+    const newVariant: ManagedVariant = {
       id: `var-${Date.now()}`,
       label: '250ml',
+      sku: '',
       price: formData.price,
       stock: 10,
     };
@@ -86,7 +103,7 @@ export function AddEditProduct() {
 
   const handleUpdateVariant = (
     index: number,
-    field: keyof ProductVariant,
+    field: keyof ManagedVariant,
     value: string | number
   ) => {
     const updated = [...variants];
@@ -104,15 +121,61 @@ export function AddEditProduct() {
       setError('Product name is required.');
       return;
     }
-    if (!formData.sku.trim()) {
-      setError('SKU is required.');
+    if (!formData.supplierId.trim()) {
+      setError('Supplier is required.');
+      return;
+    }
+    if (Number(formData.costPrice) < 0 || Number.isNaN(Number(formData.costPrice))) {
+      setError('Cost price (₱) is required and must be 0 or higher.');
+      return;
+    }
+    if (variants.length === 0) {
+      setError('At least one variant is required.');
       return;
     }
 
+    const seenSkus = new Set<string>();
+    for (const v of variants) {
+      if (!v.label.trim() || !v.sku.trim()) {
+        setError('Every variant must have a label and a unique SKU.');
+        return;
+      }
+      const lowerSku = v.sku.trim().toLowerCase();
+      if (seenSkus.has(lowerSku) || !isSkuUnique(v.sku, isEditing ? id : undefined)) {
+        setError(`SKU "${v.sku}" is already in use. Every variant SKU must be unique.`);
+        return;
+      }
+      seenSkus.add(lowerSku);
+      if (Number(v.price) < 0 || Number(v.stock) < 0) {
+        setError('Variant price and stock must be 0 or higher.');
+        return;
+      }
+    }
+
+    const saved: ManagedProduct = {
+      id: isEditing && id ? id : `prod-${Date.now()}`,
+      name: formData.name.trim(),
+      description: formData.description.trim(),
+      category: formData.category as ManagedProduct['category'],
+      price: Math.min(...variants.map((v) => Number(v.price))),
+      costPrice: Number(formData.costPrice),
+      status: formData.status,
+      supplierId: formData.supplierId,
+      sku: variants[0].sku.trim(),
+      weight: variants[0].label.trim(),
+      images: imageUrls.filter((u) => u.trim()),
+      stock: variants.reduce((sum, v) => sum + Number(v.stock), 0),
+      hasVariants: variants.length > 1,
+      createdAt: new Date().toISOString(),
+      variants,
+    };
+
+    saveProduct(saved);
+    setError('');
     setSaveSuccess(true);
     setTimeout(() => {
       navigate('/admin/products');
-    }, 1200);
+    }, 1000);
   };
 
   return (
@@ -178,16 +241,21 @@ export function AddEditProduct() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  SKU (Stock Keeping Unit) *
+                  Supplier *
                 </label>
-                <input
-                  type="text"
+                <select
                   required
-                  value={formData.sku}
-                  onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                  placeholder="e.g. STR-OIL-001"
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]"
-                />
+                  value={formData.supplierId}
+                  onChange={(e) => setFormData({ ...formData, supplierId: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]"
+                >
+                  <option value="">Select Supplier</option>
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -238,35 +306,6 @@ export function AddEditProduct() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  Standard Package / Weight *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.weight}
-                  onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
-                  placeholder="e.g. 250ml or 100g"
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  Total Inventory Stock *
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  required
-                  value={formData.stock}
-                  onChange={(e) =>
-                    setFormData({ ...formData, stock: Number(e.target.value) })
-                  }
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#7B1F3A]"
-                />
-              </div>
             </div>
           </div>
 

@@ -4,6 +4,8 @@ import { Navbar } from '@/components/Navbar';
 import { mockProducts, Product, ProductVariant } from '@/lib/mockData';
 import { useCart } from '@/context/CartContext';
 import { JacohLogo } from '@/components/JacohLogo';
+import { useAuth } from '@/context/AuthContext';
+import { getBrandBySlug } from '@/lib/brands';
 
 const CATEGORIES = ['All', 'Shampoo', 'Conditioner', 'Oils', 'Styling', 'Tools'] as const;
 
@@ -11,15 +13,20 @@ export function ShopHome() {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get('cat');
   const queryParam = searchParams.get('q') || '';
+  const brandParam = searchParams.get('brand') || '';
+  const activeBrand = brandParam ? getBrandBySlug(brandParam) : undefined;
 
   const [activeTab, setActiveTab] = useState<string>(categoryParam || 'All');
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
+  const [concern, setConcern] = useState<string>('All');
   const [variantModalProduct, setVariantModalProduct] = useState<Product | null>(null);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
   const { addToCart } = useCart();
+  const { isAuthenticated: isAdminAuthenticated } = useAuth();
 
   // Sync category param with activeTab
   useEffect(() => {
@@ -40,29 +47,59 @@ export function ShopHome() {
     }
   };
 
+  const CONCERN_KEYWORDS: Record<string, string[]> = {
+    'Hair Fall': ['growth', 'fall', 'thinning', 'ginger', 'rosemary', 'castor', 'root'],
+    'Frizz Control': ['frizz', 'smooth', 'keratin', 'humidity', 'sleek', 'gloss', 'dream coat'],
+    'Dry & Damaged': ['repair', 'moisture', 'hydrate', 'dry', 'damaged', 'argan', 'coconut', 'olaplex'],
+    'Curly Hair': ['curl', 'shea', 'bounce', 'wave', 'sea salt'],
+    'Scalp Care': ['scalp', 'tea tree', 'dandruff', 'massager', 'exfoliate'],
+  };
+
   const filteredProducts = useMemo(() => {
-    return mockProducts.filter((product) => {
+    const list = mockProducts.filter((product) => {
       const matchCategory = activeTab === 'All' || product.category === activeTab;
       const matchQuery =
         !queryParam ||
         product.name.toLowerCase().includes(queryParam.toLowerCase()) ||
         product.description.toLowerCase().includes(queryParam.toLowerCase()) ||
         product.category.toLowerCase().includes(queryParam.toLowerCase());
-      return matchCategory && matchQuery;
+      const haystack = `${product.name} ${product.description}`.toLowerCase();
+      const matchConcern =
+        concern === 'All' ||
+        (CONCERN_KEYWORDS[concern] || []).some((kw) => haystack.includes(kw));
+      const productBrand = ((product as any).brand || '').toLowerCase();
+      const matchBrand =
+        !activeBrand ||
+        !activeBrand.slug ||
+        productBrand === activeBrand.name.toLowerCase();
+      return matchCategory && matchQuery && matchConcern && matchBrand;
     });
-  }, [activeTab, queryParam]);
+
+    if (sortBy === 'price-asc') {
+      return [...list].sort((a, b) => a.price - b.price);
+    }
+    if (sortBy === 'price-desc') {
+      return [...list].sort((a, b) => b.price - a.price);
+    }
+    return list;
+  }, [activeTab, queryParam, concern, sortBy, brandParam, activeBrand]);
 
   const handleAdd = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (product.variants.length > 0) {
-      setVariantModalProduct(product);
-      setSelectedVariant(product.variants[0]);
-      return;
-    }
-    addToCart(product, undefined, 1);
-    setAddedId(product.id);
-    setTimeout(() => setAddedId(null), 1200);
+    const options: ProductVariant[] =
+      product.variants.length > 0
+        ? product.variants
+        : [
+            {
+              id: 'default',
+              label: product.weight || 'One size',
+              price: product.price,
+              stock: Math.max(1, product.stock),
+            },
+          ];
+    setVariantModalProduct({ ...product, variants: options });
+    setSelectedVariant(options[0]);
   };
 
   const handleConfirmVariantAdd = () => {
@@ -247,7 +284,13 @@ export function ShopHome() {
             
             {/* Col 1: Brand & Tagline */}
             <div className="space-y-4">
-              <JacohLogo size={32} textColor="text-white" showSubtitle={true} />
+              <Link
+                to={isAdminAuthenticated ? '/admin/dashboard' : '/admin-login'}
+                aria-label="Strand & Co. home"
+                className="inline-block cursor-default no-underline"
+              >
+                <JacohLogo size={32} textColor="text-white" showSubtitle={true} />
+              </Link>
               <p className="text-xs text-stone-400 pt-1">
                 Independent beauty. Est. 2019.
               </p>

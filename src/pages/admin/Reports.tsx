@@ -1,243 +1,334 @@
 import { useState, useMemo } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { mockOrders, mockProducts } from '@/lib/mockData';
+import {
+  BreakdownType,
+  computeSalesAnalytics,
+  downloadCsv,
+} from '@/lib/analyticsService';
+import { getProducts } from '@/lib/productService';
+import { getStoreSettings } from '@/lib/storeSettings';
+import { getStockStatus } from '@/lib/inventoryService';
+import { logActivity } from '@/lib/activityService';
+
+const BREAKDOWN_OPTIONS: BreakdownType[] = [
+  'Date',
+  'Product',
+  'Category',
+  'Payment method',
+  'Channel',
+  'Courier',
+  'Size/Package',
+];
 
 export function Reports() {
-  const [exportNotice, setExportNotice] = useState(false);
+  const todayStr = new Date().toISOString().split('T')[0];
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
 
-  // Compute stats
-  const totalRevenue = useMemo(() => {
-    return mockOrders.reduce((sum, order) => sum + (order.total || 0), 0);
-  }, []);
+  const [fromDate, setFromDate] = useState(thirtyDaysAgo);
+  const [toDate, setToDate] = useState(todayStr);
+  const [breakdownBy, setBreakdownBy] = useState<BreakdownType>('Date');
+  const [exportMsg, setExportMsg] = useState('');
 
-  const totalOrdersCount = mockOrders.length;
-  const avgOrderValue = totalOrdersCount > 0 ? Math.round(totalRevenue / totalOrdersCount) : 0;
+  const analytics = useMemo(
+    () => computeSalesAnalytics(fromDate, toDate, breakdownBy),
+    [fromDate, toDate, breakdownBy]
+  );
 
-  // Category breakdown calculation
-  const categorySales = useMemo(() => {
-    const cats: Record<string, number> = {
-      Shampoo: 12450,
-      Conditioner: 9800,
-      'Hair Oils': 15600,
-      'Styling Products': 7200,
-      Accessories: 4100,
-    };
-    const maxVal = Math.max(...Object.values(cats));
-    return Object.entries(cats).map(([name, revenue]) => ({
-      name,
-      revenue,
-      percentage: Math.round((revenue / maxVal) * 100),
-    }));
-  }, []);
+  const products = getProducts();
+  const threshold = getStoreSettings().receipt.lowStockThreshold;
 
-  // Top products
-  const topProducts = [
-    { rank: 1, name: 'Argan Glow Restorative Hair Oil', category: 'Hair Oils', unitsSold: 84, revenue: 58716 },
-    { rank: 2, name: 'Moisture Boost Shampoo', category: 'Shampoo', unitsSold: 72, revenue: 35928 },
-    { rank: 3, name: 'Deep Moisture Conditioner', category: 'Conditioner', unitsSold: 65, revenue: 33735 },
-    { rank: 4, name: 'Castor Growth & Scalp Oil', category: 'Hair Oils', unitsSold: 58, revenue: 37642 },
-    { rank: 5, name: 'Defining Curl Mousse', category: 'Styling Products', unitsSold: 42, revenue: 19278 },
-  ];
+  const inventoryHealth = useMemo(() => {
+    let totalUnits = 0;
+    let lowStockCount = 0;
+    let outOfStockCount = 0;
+    const rows: Array<Array<string | number>> = [];
 
-  // 6 months trend
-  const monthlyTrends = [
-    { month: 'June 2024', orders: 48, revenue: 32600, growth: '+12.4%' },
-    { month: 'July 2024', orders: 62, revenue: 44100, growth: '+35.2%' },
-    { month: 'August 2024', orders: 74, revenue: 52300, growth: '+18.5%' },
-    { month: 'September 2024', orders: 81, revenue: 61000, growth: '+16.6%' },
-    { month: 'October 2024', orders: 95, revenue: 74800, growth: '+22.6%' },
-    { month: 'November 2024', orders: 110, revenue: 89450, growth: '+19.5%' },
-  ];
+    for (const p of products) {
+      for (const v of p.variants) {
+        const stock = Number(v.stock || 0);
+        const status = getStockStatus(stock, threshold);
+        totalUnits += stock;
+        if (status === 'Low Stock') lowStockCount += 1;
+        if (status === 'Out of Stock') outOfStockCount += 1;
+        rows.push([p.name, v.sku, v.label, p.category, stock, status]);
+      }
+    }
+    return { totalUnits, lowStockCount, outOfStockCount, rows };
+  }, [products, threshold]);
 
-  const handleExport = () => {
-    setExportNotice(true);
-    setTimeout(() => setExportNotice(false), 3000);
+  const handleExportCsv = () => {
+    if (analytics.breakdown.length === 0) {
+      setExportMsg('No rows to export for this selection.');
+      setTimeout(() => setExportMsg(''), 3500);
+      return;
+    }
+    downloadCsv(
+      `reports-${breakdownBy.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${fromDate}-to-${toDate}.csv`,
+      ['Group', 'Units Sold', 'Revenue (PHP)', 'Gross Profit (PHP)'],
+      analytics.breakdown.map((r) => [
+        r.group,
+        r.unitsSold,
+        r.revenue.toFixed(2),
+        r.grossProfit.toFixed(2),
+      ])
+    );
+    logActivity({
+      module: 'Reports',
+      action: `Exported ${breakdownBy} report CSV`,
+      result: `${fromDate} to ${toDate}`,
+    });
   };
+
+  const handleExportInventoryCsv = () => {
+    downloadCsv(
+      `inventory-health-${todayStr}.csv`,
+      ['Product', 'SKU', 'Size/Package', 'Category', 'Stock', 'Status'],
+      inventoryHealth.rows
+    );
+  };
+
+  const maxRev = Math.max(1, ...analytics.breakdown.map((r) => r.revenue));
+  const maxTop = Math.max(1, ...analytics.topProducts.map((p) => p.revenue));
 
   return (
     <AdminLayout>
-      <div className="space-y-6 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-[#2D1B1B]">
-              Sales Reports &amp; Business Intelligence
-            </h1>
-            <p className="text-xs text-stone-500 mt-1">
-              Performance metrics, revenue breakdowns, and bestselling hair care lines.
+            <h1 className="text-2xl font-serif font-bold text-[#221C1A]">Reports</h1>
+            <p className="text-xs text-[#6B5D54] mt-1">
+              Completed sales analytics (walk-in sales &amp; Delivered online orders) and inventory health.
             </p>
           </div>
-
-          <button
-            onClick={handleExport}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#7B1F3A] hover:bg-[#5a1629] text-white text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95 self-start sm:self-auto"
-          >
-            <span>📥</span>
-            <span>Export CSV Report</span>
-          </button>
+          <div className="flex gap-2 print:hidden">
+            <button
+              onClick={handleExportCsv}
+              className="px-4 py-2 rounded-xl border border-[#EBE5DF] bg-white hover:bg-[#FAF7F2] text-xs font-semibold text-[#221C1A]"
+            >
+              Export CSV
+            </button>
+            <button
+              onClick={() => {
+                logActivity({
+                  module: 'Reports',
+                  action: `Printed ${breakdownBy} report`,
+                  result: `${fromDate} to ${toDate}`,
+                });
+                window.print();
+              }}
+              className="px-4 py-2 rounded-xl bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-semibold"
+            >
+              Print
+            </button>
+          </div>
         </div>
 
-        {exportNotice && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between">
-            <span>✓ Report successfully exported: "Strand_and_Co_Sales_Report.csv"</span>
-            <button onClick={() => setExportNotice(false)}>✕</button>
+        {exportMsg && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
+            {exportMsg}
           </div>
         )}
 
-        {/* 4 Summary Stats Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-stone-400">Total Revenue</span>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#7B1F3A] mt-2">
-              ₱{totalRevenue.toLocaleString()}
-            </p>
-            <p className="text-[11px] text-emerald-600 font-semibold mt-1">↑ +24.8% vs last month</p>
+        {/* Controls */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white rounded-2xl border border-[#EBE5DF] p-4">
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-stone-400 mb-1">From Date</label>
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+            />
           </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-stone-400">Total Orders</span>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#2D1B1B] mt-2">
-              {totalOrdersCount}
-            </p>
-            <p className="text-[11px] text-stone-400 mt-1">100% GCash transactions</p>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-stone-400 mb-1">To Date</label>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#EBE5DF] text-xs"
+            />
           </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-stone-400">Average Order</span>
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#C4622D] mt-2">
-              ₱{avgOrderValue.toLocaleString()}
-            </p>
-            <p className="text-[11px] text-stone-400 mt-1">Basket value per buyer</p>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
-            <span className="text-xs font-bold uppercase tracking-wider text-stone-400">Catalog Size</span>
-            <p className="text-2xl sm:text-3xl font-extrabold text-stone-800 mt-2">
-              {mockProducts.length} SKU
-            </p>
-            <p className="text-[11px] text-stone-400 mt-1">5 core hair categories</p>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-stone-400 mb-1">Breakdown</label>
+            <select
+              value={breakdownBy}
+              onChange={(e) => setBreakdownBy(e.target.value as BreakdownType)}
+              className="w-full px-3 py-2 rounded-xl border border-[#EBE5DF] text-xs bg-white"
+            >
+              {BREAKDOWN_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
-        {/* Sales by Category & Top Products Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
-          {/* Category Bar Chart (CSS-only) */}
-          <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-bold text-[#2D1B1B]">Sales by Category</h2>
-                <span className="text-xs text-stone-400">Share of Gross Revenue</span>
-              </div>
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+            <p className="text-[10px] font-bold uppercase text-stone-400">Sales Revenue</p>
+            <p className="text-xl font-bold text-[#221C1A] mt-1">
+              ₱{analytics.revenue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+            </p>
+          </div>
+          <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+            <p className="text-[10px] font-bold uppercase text-stone-400">Gross Profit</p>
+            <p className="text-xl font-bold text-emerald-700 mt-1">
+              ₱{analytics.grossProfit.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+            </p>
+          </div>
+          <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+            <p className="text-[10px] font-bold uppercase text-stone-400">Completed Orders</p>
+            <p className="text-xl font-bold text-[#221C1A] mt-1">{analytics.completedOrders}</p>
+          </div>
+          <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+            <p className="text-[10px] font-bold uppercase text-stone-400">Units Sold</p>
+            <p className="text-xl font-bold text-[#B86544] mt-1">{analytics.unitsSold}</p>
+          </div>
+        </div>
 
-              <div className="space-y-4 mt-6">
-                {categorySales.map((cat) => (
-                  <div key={cat.name} className="space-y-1.5">
-                    <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-stone-700">{cat.name}</span>
-                      <span className="text-[#7B1F3A] font-bold">₱{cat.revenue.toLocaleString()}</span>
-                    </div>
-                    <div className="w-full bg-[#FAF6F3] rounded-full h-3 overflow-hidden border border-stone-100">
+        {/* Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white rounded-2xl border border-[#EBE5DF] p-5 space-y-3">
+            <h3 className="text-sm font-bold text-[#221C1A]">Sales by {breakdownBy}</h3>
+            {analytics.breakdown.length === 0 ? (
+              <p className="text-xs text-stone-400 py-6 text-center">No completed sales in this range.</p>
+            ) : (
+              <div className="space-y-2">
+                {analytics.breakdown.slice(0, 8).map((r) => (
+                  <div key={r.group} className="flex items-center gap-3 text-xs">
+                    <span className="w-28 truncate text-stone-600">{r.group}</span>
+                    <div className="flex-1 bg-stone-100 rounded-full h-3 overflow-hidden">
                       <div
-                        className="bg-gradient-to-r from-[#7B1F3A] to-[#C4622D] h-full rounded-full transition-all duration-500"
-                        style={{ width: `${cat.percentage}%` }}
-                      ></div>
+                        className="bg-[#B86544] h-full rounded-full"
+                        style={{ width: `${Math.max(4, (r.revenue / maxRev) * 100)}%` }}
+                      />
                     </div>
+                    <span className="w-20 text-right font-semibold">₱{r.revenue.toLocaleString('en-PH')}</span>
                   </div>
                 ))}
               </div>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
-              <span>Top Category: <strong>Hair Oils (31.7%)</strong></span>
-              <span>Fastest Growing: <strong>Styling Products</strong></span>
-            </div>
+            )}
           </div>
 
-          {/* Top 5 Products Table */}
-          <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-[#2D1B1B]">Top 5 Bestselling Products</h2>
-              <span className="text-xs text-stone-400">All-time</span>
-            </div>
-
-            <div className="overflow-x-auto mt-2">
-              <table className="w-full text-left text-xs divide-y divide-stone-100">
-                <thead>
-                  <tr className="text-stone-400 uppercase tracking-wider font-semibold">
-                    <th className="py-2.5">Rank</th>
-                    <th className="py-2.5">Product</th>
-                    <th className="py-2.5 text-center">Units</th>
-                    <th className="py-2.5 text-right">Revenue</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-50">
-                  {topProducts.map((p) => (
-                    <tr key={p.rank} className="hover:bg-stone-50/50">
-                      <td className="py-2.5 font-bold text-center w-8">
-                        <span
-                          className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-bold ${
-                            p.rank === 1
-                              ? 'bg-amber-100 text-amber-800'
-                              : p.rank === 2
-                              ? 'bg-stone-200 text-stone-700'
-                              : p.rank === 3
-                              ? 'bg-amber-50 text-amber-900'
-                              : 'text-stone-500'
-                          }`}
-                        >
-                          {p.rank}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pr-2">
-                        <p className="font-bold text-[#2D1B1B] truncate max-w-[160px] sm:max-w-xs">{p.name}</p>
-                        <p className="text-[10px] text-stone-400">{p.category}</p>
-                      </td>
-                      <td className="py-2.5 text-center font-semibold text-stone-700">
-                        {p.unitsSold}
-                      </td>
-                      <td className="py-2.5 text-right font-bold text-[#7B1F3A]">
-                        ₱{p.revenue.toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <div className="bg-white rounded-2xl border border-[#EBE5DF] p-5 space-y-3">
+            <h3 className="text-sm font-bold text-[#221C1A]">Top Performers</h3>
+            {analytics.topProducts.length === 0 ? (
+              <p className="text-xs text-stone-400 py-6 text-center">No completed sales in this range.</p>
+            ) : (
+              <div className="space-y-2">
+                {analytics.topProducts.map((p) => (
+                  <div key={p.name} className="flex items-center gap-3 text-xs">
+                    <span className="w-36 truncate text-stone-600">{p.name}</span>
+                    <div className="flex-1 bg-stone-100 rounded-full h-3 overflow-hidden">
+                      <div
+                        className="bg-[#221C1A] h-full rounded-full"
+                        style={{ width: `${Math.max(4, (p.revenue / maxTop) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="w-20 text-right font-semibold">₱{p.revenue.toLocaleString('en-PH')}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-
         </div>
 
-        {/* 6 Months Trend Table */}
-        <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-[#2D1B1B]">Monthly Revenue Breakdown (Last 6 Months)</h2>
-            <span className="text-xs text-stone-400">Quarterly growth trajectory</span>
+        {/* Breakdown Table */}
+        <div className="bg-white rounded-2xl border border-[#EBE5DF] overflow-x-auto">
+          <div className="px-5 py-3.5 border-b border-[#EBE5DF]">
+            <h3 className="text-sm font-bold text-[#221C1A]">{breakdownBy} Breakdown</h3>
+          </div>
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#EBE5DF] text-[11px] font-bold uppercase text-stone-400">
+                <th className="py-3 px-4">Group</th>
+                <th className="py-3 px-4">Units Sold</th>
+                <th className="py-3 px-4">Revenue</th>
+                <th className="py-3 px-4">Gross Profit</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100 text-xs">
+              {analytics.breakdown.map((r) => (
+                <tr key={r.group}>
+                  <td className="py-3 px-4 font-semibold text-[#221C1A]">{r.group}</td>
+                  <td className="py-3 px-4">{r.unitsSold}</td>
+                  <td className="py-3 px-4 font-semibold">
+                    ₱{r.revenue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                  </td>
+                  <td className="py-3 px-4 font-semibold text-emerald-700">
+                    ₱{r.grossProfit.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                  </td>
+                </tr>
+              ))}
+              {analytics.breakdown.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-stone-400">
+                    No rows for this selection.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Inventory Health + Staff Performance */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white rounded-2xl border border-[#EBE5DF] p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#221C1A]">Inventory Health</h3>
+              <button
+                onClick={handleExportInventoryCsv}
+                className="px-3 py-1.5 rounded-lg border border-[#EBE5DF] text-xs font-semibold text-[#B86544] hover:bg-[#FAF7F2] print:hidden"
+              >
+                Export inventory CSV
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="bg-[#FAF7F2] rounded-xl p-3">
+                <p className="text-[10px] font-bold uppercase text-stone-400">Total Units</p>
+                <p className="text-lg font-bold text-[#221C1A] mt-1">{inventoryHealth.totalUnits}</p>
+              </div>
+              <div className="bg-amber-50 rounded-xl p-3">
+                <p className="text-[10px] font-bold uppercase text-amber-700">Low Stock</p>
+                <p className="text-lg font-bold text-amber-800 mt-1">{inventoryHealth.lowStockCount}</p>
+              </div>
+              <div className="bg-red-50 rounded-xl p-3">
+                <p className="text-[10px] font-bold uppercase text-red-700">Out of Stock</p>
+                <p className="text-lg font-bold text-red-700 mt-1">{inventoryHealth.outOfStockCount}</p>
+              </div>
+            </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs divide-y divide-stone-100">
-              <thead className="bg-[#FAF6F3] text-stone-500 font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="py-3 px-4">Period</th>
-                  <th className="py-3 px-4 text-center">Completed Orders</th>
-                  <th className="py-3 px-4 text-right">Gross Sales (₱)</th>
-                  <th className="py-3 px-4 text-right">MoM Growth</th>
+          <div className="bg-white rounded-2xl border border-[#EBE5DF] p-5 space-y-3 overflow-x-auto">
+            <h3 className="text-sm font-bold text-[#221C1A]">Staff Performance (Walk-in Sales)</h3>
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#EBE5DF] text-[10px] font-bold uppercase text-stone-400">
+                  <th className="py-2 pr-3">Staff</th>
+                  <th className="py-2 pr-3">Number of Sales</th>
+                  <th className="py-2">Revenue</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {monthlyTrends.map((trend) => (
-                  <tr key={trend.month} className="hover:bg-stone-50">
-                    <td className="py-3 px-4 font-bold text-[#2D1B1B]">{trend.month}</td>
-                    <td className="py-3 px-4 text-center text-stone-600 font-semibold">{trend.orders} orders</td>
-                    <td className="py-3 px-4 text-right font-extrabold text-[#7B1F3A]">
-                      ₱{trend.revenue.toLocaleString()}
-                    </td>
-                    <td className="py-3 px-4 text-right font-bold text-emerald-600">
-                      {trend.growth}
+                {analytics.staffPerformance.map((sp) => (
+                  <tr key={sp.staff}>
+                    <td className="py-2 pr-3 font-semibold text-[#221C1A]">{sp.staff}</td>
+                    <td className="py-2 pr-3">{sp.salesCount}</td>
+                    <td className="py-2 font-semibold">
+                      ₱{sp.revenue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
                     </td>
                   </tr>
                 ))}
+                {analytics.staffPerformance.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="py-4 text-center text-stone-400">
+                      No walk-in sales recorded in this period.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

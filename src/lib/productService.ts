@@ -1,0 +1,154 @@
+import { mockProducts, mockOrders, Product, ProductVariant } from './mockData';
+import { logActivity } from './activityService';
+
+export interface ManagedVariant extends ProductVariant {
+  sku: string;
+}
+
+export interface ManagedProduct extends Omit<Product, 'variants'> {
+  costPrice: number;
+  status: 'Active' | 'Inactive';
+  supplierId?: string;
+  createdAt: string;
+  variants: ManagedVariant[];
+}
+
+const STORAGE_KEY = 'strand_products';
+
+function migrateProduct(p: Product, index: number): ManagedProduct {
+  const existingVariants = Array.isArray(p.variants) ? p.variants : [];
+  const migratedVariants: ManagedVariant[] =
+    existingVariants.length > 0
+      ? existingVariants.map((v, vIdx) => ({
+          ...v,
+          sku: (v as ManagedVariant).sku || (vIdx === 0 ? p.sku : `${p.sku}-${vIdx + 1}`),
+        }))
+      : [
+          {
+            id: 'v1',
+            label: p.weight || 'Standard',
+            price: p.price,
+            stock: p.stock,
+            sku: p.sku,
+          },
+        ];
+
+  const totalStock = migratedVariants.reduce((sum, v) => sum + Number(v.stock || 0), 0);
+  const startingPrice =
+    migratedVariants.length > 0
+      ? Math.min(...migratedVariants.map((v) => Number(v.price || 0)))
+      : p.price;
+
+  return {
+    ...p,
+    price: startingPrice,
+    stock: totalStock,
+    hasVariants: migratedVariants.length > 1 || Boolean(p.hasVariants),
+    costPrice: (p as ManagedProduct).costPrice ?? 0,
+    status: (p as ManagedProduct).status ?? 'Active',
+    createdAt:
+      (p as ManagedProduct).createdAt ??
+      new Date(Date.now() - (mockProducts.length - index) * 86400000).toISOString(),
+    variants: migratedVariants,
+  };
+}
+
+export function getProducts(): ManagedProduct[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const migrated = mockProducts.map((p, i) => migrateProduct(p, i));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+    const parsed = JSON.parse(raw) as ManagedProduct[];
+    const existingIds = new Set(parsed.map((p) => p.id));
+    const missing = mockProducts
+      .filter((p) => !existingIds.has(p.id))
+      .map((p, i) => migrateProduct(p, parsed.length + i));
+    const merged = missing.length > 0 ? [...parsed, ...missing] : parsed;
+    if (missing.length > 0) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    }
+    return merged.map((p, i) => migrateProduct(p, i));
+  } catch {
+    return mockProducts.map((p, i) => migrateProduct(p, i));
+  }
+}
+
+export function getProductById(id: string): ManagedProduct | undefined {
+  return getProducts().find((p) => p.id === id);
+}
+
+export function saveAllProducts(products: ManagedProduct[]): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+}
+
+export function saveProduct(product: ManagedProduct): ManagedProduct[] {
+  const products = getProducts();
+  const totalStock = product.variants.reduce((sum, v) => sum + Number(v.stock || 0), 0);
+  const startingPrice =
+    product.variants.length > 0
+      ? Math.min(...product.variants.map((v) => Number(v.price || 0)))
+      : product.price;
+
+  const normalized: ManagedProduct = {
+    ...product,
+    price: startingPrice,
+    stock: totalStock,
+    sku: product.variants[0]?.sku || product.sku,
+    hasVariants: product.variants.length > 1,
+  };
+
+  const exists = products.some((p) => p.id === normalized.id);
+  const updated = exists
+    ? products.map((p) => (p.id === normalized.id ? normalized : p))
+    : [normalized, ...products];
+
+  saveAllProducts(updated);
+  logActivity({
+    module: 'Product',
+    action: `${exists ? 'Edited' : 'Added'} product ${normalized.name}`,
+    result: 'Success',
+  });
+  return updated;
+}
+
+export function hasProductHistory(productId: string): boolean {
+  return mockOrders.some((o) => o.items.some((item) => item.productId === productId));
+}
+
+export function deleteOrDeactivateProduct(id: string): {
+  products: ManagedProduct[];
+  action: 'deleted' | 'deactivated';
+} {
+  const products = getProducts();
+  const target = products.find((p) => p.id === id);
+  if (!target) return { products, action: 'deleted' };
+
+  const totalStock = target.variants.reduce((sum, v) => sum + Number(v.stock || 0), 0);
+  if (totalStock > 0 || hasProductHistory(id)) {
+    const updated = products.map((p) =>
+      p.id === id ? { ...p, status: 'Inactive' as const } : p
+    );
+    saveAllProducts(updated);
+    return { products: updated, action: 'deactivated' };
+  }
+
+  const updated = products.filter((p) => p.id !== id);
+  saveAllProducts(updated);
+  return { products: updated, action: 'deleted' };
+}
+
+export function isSkuUnique(sku: string, excludeProductId?: string): boolean {
+  const normalized = sku.trim().toLowerCase();
+  if (!normalized) return false;
+  const products = getProducts();
+  for (const p of products) {
+    if (p.id === excludeProductId) continue;
+    if (p.variants.some((v) => v.sku.trim().toLowerCase() === normalized)) {
+      return false;
+    }
+  }
+  return true;
+}

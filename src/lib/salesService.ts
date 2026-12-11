@@ -1,0 +1,125 @@
+import { getProducts } from './productService';
+import { logActivity } from './activityService';
+import { deductStockFIFO } from './batchService';
+
+export interface WalkInSaleItem {
+  productId: string;
+  productName: string;
+  variantId: string;
+  variantLabel: string;
+  sku: string;
+  price: number;
+  qty: number;
+}
+
+export interface WalkInSale {
+  id: string;
+  customerId: string;
+  customerName: string;
+  items: WalkInSaleItem[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  paymentMethod: string;
+  notes: string;
+  recordedBy: string;
+  status: 'Delivered' | 'Completed';
+  createdAt: string;
+}
+
+const SALES_KEY = 'strand_sales';
+
+export function getWalkInSales(): WalkInSale[] {
+  try {
+    const raw = localStorage.getItem(SALES_KEY);
+    return raw ? (JSON.parse(raw) as WalkInSale[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function createWalkInSale(input: {
+  customerId: string;
+  customerName: string;
+  items: WalkInSaleItem[];
+  discount: number;
+  paymentMethod: string;
+  notes: string;
+  recordedBy: string;
+}): { ok: true; sale: WalkInSale; sales: WalkInSale[] } | { ok: false; error: string } {
+  if (input.items.length === 0) {
+    return { ok: false, error: 'Add at least one item to record a sale.' };
+  }
+
+  const products = getProducts();
+  // Validate stock for all items
+  for (const item of input.items) {
+    const prod = products.find((p) => p.id === item.productId);
+    const variant = prod?.variants.find((v) => v.id === item.variantId);
+    if (!prod || !variant) {
+      return { ok: false, error: `Product variant not found for ${item.productName}.` };
+    }
+    if (prod.status === 'Inactive') {
+      return { ok: false, error: `${prod.name} is Inactive and cannot be sold.` };
+    }
+    if (item.qty <= 0) {
+      return { ok: false, error: `Quantity for ${item.productName} must be at least 1.` };
+    }
+    if (item.qty > variant.stock) {
+      return {
+        ok: false,
+        error: `Insufficient stock for ${item.productName} (${variant.label}). Available: ${variant.stock}.`,
+      };
+    }
+  }
+
+  const subtotal = input.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const discount = Math.max(0, Number(input.discount) || 0);
+  if (discount > subtotal) {
+    return { ok: false, error: 'Discount cannot exceed the subtotal.' };
+  }
+
+  const existing = getWalkInSales();
+  const nextNum = String(existing.length + 1).padStart(3, '0');
+  const year = new Date().getFullYear();
+  const saleId = `SALE-${year}-${nextNum}`;
+
+  // Deduct variant stock FIFO
+  for (const item of input.items) {
+    const res = deductStockFIFO(
+      item.variantId,
+      item.qty,
+      saleId,
+      item.productId,
+      item.sku
+    );
+    if (res.ok === false) {
+      return res;
+    }
+  }
+
+  const sale: WalkInSale = {
+    id: saleId,
+    customerId: input.customerId,
+    customerName: input.customerName,
+    items: input.items,
+    subtotal,
+    discount,
+    total: subtotal - discount,
+    paymentMethod: input.paymentMethod,
+    notes: input.notes.trim(),
+    recordedBy: input.recordedBy,
+    status: 'Delivered',
+    createdAt: new Date().toISOString(),
+  };
+
+  const updatedSales = [sale, ...existing];
+  localStorage.setItem(SALES_KEY, JSON.stringify(updatedSales));
+  logActivity({
+    module: 'Sales',
+    action: `Recorded walk-in sale ${sale.id} (₱${sale.total.toFixed(2)})`,
+    result: 'Success',
+    person: input.recordedBy,
+  });
+  return { ok: true, sale, sales: updatedSales };
+}

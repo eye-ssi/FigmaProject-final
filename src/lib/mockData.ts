@@ -12,6 +12,7 @@ export interface ProductVariant {
 export interface Product {
   id: string;
   name: string;
+  brand?: string;
   description: string;
   ingredients?: string;
   category: 'Shampoo' | 'Conditioner' | 'Oils' | 'Styling' | 'Tools';
@@ -63,7 +64,7 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: 'admin' | 'manager' | 'staff';
+  role: 'owner' | 'staff';
   lastLogin: string;
 }
 
@@ -658,6 +659,834 @@ export const mockProducts: Product[] = [
     ],
     variants: [],
   },
+  {
+    id: 'prod-033',
+    name: 'American Crew Fortifying Shampoo',
+    brand: 'American Crew',
+    description: 'Daily shampoo for thinning hair. A daily shampoo for thinning hair that removes buildup, refreshes the scalp, and leaves the hair soft and clean.',
+    ingredients: 'Aqua/Water/Eau, Sodium Laureth Sulfate, Disodium Cocoamphodiacetate, Cocamidopropyl Betaine, Sodium Chloride, PVP, Citric Acid, Sodium Glycolate, Keratin Amino Acids, Panthenol, Polyquaternium-10, Menthol, Hydrolyzed Vegetable Protein PG-Propyl Silanetriol, PEG-12 Dimethicone, Disodium EDTA, Butylene Glycol, Quaternium-22, Triethanolamine, Tocopheryl Acetate, Propylene Glycol, PEG-150 Pentaerythrityl Tetrastearate, Humulus Lupulus (Hops) Flower Extract, PEG-6 Caprylic/Capric Glycerides, Rosmarinus Officinalis (Rosemary) Leaf Extract, Hydrolyzed Hyaluronic Acid, PPG-26-Buteth-26, PEG-40 Hydrogenated Castor Oil, Apigenin, Oleanolic Acid, Biotinoyl Tripeptide-1, Benzophenone-4, Parfum (Fragrance), Limonene, Linalool, Phenoxyethanol, Sodium Benzoate.',
+    category: 'Shampoo',
+    price: 920.00,
+    sku: 'STR-SH-009',
+    weight: '250ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['/products/american-crew-fortifying-shampoo.jpg'],
+    variants: [],
+  },
+  {
+    id: 'prod-034',
+    name: 'American Crew Fortifying Scalp Treatment For Thinning Hair',
+    brand: 'American Crew',
+    description: 'This leave-in treatment is specially formulated to invigorate the scalp, promoting healthier hair growth while thickening and strengthening each strand. Its lightweight formula enhances hair volume, reduces breakage, and provides a fuller, healthier look without weighing your hair down. Ideal for men looking to improve hair texture and overall scalp health.',
+    ingredients: 'Aqua/Water/Eau, Alcohol Denat., Butylene Glycol, Ethoxydiglycol, PEG-60 Hydrogenated Castor Oil, Keratin Amino Acids, Panthenol, Alcohol, Menthol, Hydrolyzed Vegetable Protein PG-Propyl Silanetriol, Humulus Lupulus (Hops) Extract, Tocopheryl Acetate, Rosmarinus Officinalis (Rosemary) Leaf Extract, PPG-26-Buteth-26, Glycerin, PEG-40 Hydrogenated Castor Oil, Swertia Japonica Extract, Silanediol Salicylate, Triethanolamine, Apigenin, Oleanolic Acid, Biotinoyl Tripeptide-1, Parfum (Fragrance), Limonene, Linalool.',
+    category: 'Oils',
+    price: 2200.00,
+    sku: 'STR-OL-006',
+    weight: '100ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['/products/american-crew-scalp-treatment.jpg'],
+    variants: [],
+  },
+  {
+    id: 'prod-035',
+    name: 'American Crew Pomade',
+    brand: 'American Crew',
+    description: 'Works well for curly hair and provides a modern, flexible alternative to styling gels. Use it to create classic, slicked back looks or for control in any hair type. For medium hold with high shine.',
+    ingredients: 'Aqua/Water/Eau, PEG-25 Hydrogenated Castor Oil, Oleth-10, Lanolin, Oleth-20, Diisopropyl Dimer Dilinoleate, Glycerin, Hydroxypropyl Bisstearyldimonium Chloride, Alcohol Denat., PVP, Propylene Glycol, Carthamus Tinctorius (Safflower) Seed Oil, Salvia Officinalis (Sage) Leaf Extract, Panax Ginseng Root Extract, Quillaja Saponaria Bark Extract, Parfum (Fragrance), Linalool, Limonene, Hexyl Cinnamal, Benzyl Salicylate, Alpha-Isomethyl Ionone, Citronellol, Hydroxycitronellal, Geraniol, Citral, Diazolidinyl Urea, Methylparaben, Benzoic Acid, Propylparaben.',
+    category: 'Styling',
+    price: 860.00,
+    sku: 'STR-ST-008',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['/products/american-crew-pomade.jpg'],
+    variants: [],
+  },
+  {
+    id: 'prod-036',
+    name: 'American Crew Matte Clay',
+    brand: 'American Crew',
+    description: "Matte Clay's texturizing formula provides a workable medium hold and a silky matte finish that easily helps create a wide range of hairstyles. Ideal for shorter to medium length hair.",
+    ingredients: "Aqua/Water/Eau, Kaolin, Petrolatum, Cera Alba/Beeswax/Cire D'abeille, PEG-7 Glyceryl Cocoate, Oleth-10, Cera Carnauba/Copernicia Cerifera (Carnauba) Wax/Cire De Carnauba, Paraffinum Liquidum/Mineral Oil/Huile Minérale, Parfum (Fragrance), Benzyl Alcohol, Citral, Citronellol, Geraniol, Limonene, Linalool, Ethylparaben, Methylparaben, Phenoxyethanol, Sodium Benzoate.",
+    category: 'Styling',
+    price: 1200.00,
+    sku: 'STR-ST-009',
+    weight: '85g',
+    stock: 0,
+    hasVariants: false,
+    images: ['/products/american-crew-matte-clay.jpg'],
+    variants: [],
+  },
+  {
+    id: 'prod-037',
+    name: 'American Crew Cream Pomade',
+    brand: 'American Crew',
+    description: 'A moisture-rich cream pomade that provides a natural look while taming hair leaving a low shine finish. For light/medium hold with low shine.',
+    ingredients: 'Aqua/Water/Eau, Lanolin, Cetyl Alcohol, Glyceryl Stearate, PEG-100 Stearate, Stearic Acid, VP/VA Copolymer, PEG/PPG-17/18 Dimethicone, Potassium Cetyl Phosphate, Panthenol, Parfum (Fragrance), Benzyl Alcohol, Limonene, Citronellol, Geraniol, Linalool, Phenoxyethanol, Methylparaben, Ethylparaben.',
+    category: 'Styling',
+    price: 1200.00,
+    sku: 'STR-ST-010',
+    weight: '85g',
+    stock: 0,
+    hasVariants: false,
+    images: ['/products/american-crew-cream-pomade.jpg'],
+    variants: [],
+  },
+  {
+    id: 'prod-038',
+    name: 'American Crew Heavy Hold Pomade',
+    brand: 'American Crew',
+    description: 'Heavy hold water based pomade perfect for creating sleek, smooth styles, sculpting and styling. For heavy hold with high shine.',
+    ingredients: 'Aqua/Water/Eau, Ceteareth-25, PVP, PEG-7 Glyceryl Cocoate, Glycerin, Propylene Glycol, Oleth-20, Cocamidopropyl Betaine, Decyl Glucoside, PEG-12 Dimethicone, Sodium Lauryl Sulfate, Polysorbate 60, PEG-25 Hydrogenated Castor Oil, Parfum (Fragrance), Linalool, Limonene, Hexyl Cinnamal, Benzyl Salicylate, Alpha-Isomethyl Ionone, Citronellol, Hydroxycitronellal, Geraniol, Citral, Phenoxyethanol, Methylparaben, Ethylparaben.',
+    category: 'Styling',
+    price: 1200.00,
+    sku: 'STR-ST-011',
+    weight: '85g',
+    stock: 0,
+    hasVariants: false,
+    images: ['/products/american-crew-heavy-hold-pomade.jpg'],
+    variants: [],
+  },
+  {
+    id: 'prod-039',
+    name: 'American Crew Fiber',
+    brand: 'American Crew',
+    description: 'Fiber-like, resinous product helps thicken, texturize and increase fullness to hair. Provides a strong, pliable hold with a matte finish. Works well in shorter hair, 1-3 inches in length. For high hold with low shine.',
+    ingredients: 'Aqua/Water/Eau, Lanolin Cera (Lanolin Wax) (Cire De Lanoline), Cetearyl Alcohol, PVP, Tridecyl Stearate, Tribehenin, Propylene Glycol, Alcohol Denat., Tridecyl Trimellitate, Ceteareth-25, PEG-8 Beeswax, PEG-40 Castor Oil, Dipentaerythrityl Hexacaprylate/Hexacaprate, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Triethanolamine, Tetrasodium EDTA, Parfum (Fragrance), Benzyl Alcohol, Limonene, Citronellol, Geraniol, Linalool, Phenoxyethanol, Ethylparaben, Methylparaben, Caramel, CI 19140 (Yellow 5).',
+    category: 'Styling',
+    price: 860.00,
+    sku: 'STR-ST-012',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['/products/american-crew-fiber.jpg'],
+    variants: [],
+  },
+  {
+    id: 'prod-040',
+    name: 'American Crew Forming Cream',
+    brand: 'American Crew',
+    description: 'Easy to use styling cream works well for all hair types. This product also helps hair look thicker and is ideal for easing new users into the potential of styling jar products.',
+    ingredients: 'Aqua/Water/Eau, Petrolatum, Cetearyl Alcohol, Bis-Diglyceryl Polyacyladipate-2, Lanolin Cera (Lanolin Wax) (Cire De Lanoline), Steareth-21, PVP, Ceteareth-25, Copernicia Cerifera (Carnauba) Wax (Cire De Carnauba), Propylene Glycol, VP/VA Copolymer, Ozokerite, Paraffinum Liquidum (Mineral Oil) (Huile Minérale), Diethylhexyl Malate, PEG-40 Castor Oil, Alcohol Denat., PEG-10 Soy Sterol, Sucrose, Cereus Grandiflorus (Cactus) Flower Extract, Glycerin, Parfum (Fragrance), Benzyl Salicylate, Limonene, Linalool, Coumarin, Geraniol, Benzyl Benzoate, Hexyl Cinnamal, Citral, Butylphenyl Methylpropional, Hydroxyisohexyl 3-Cyclohexene Carboxaldehyde, Alpha-Isomethyl Ionone, Phenoxyethanol, Ethylparaben, Methylparaben.',
+    category: 'Styling',
+    price: 1290.00,
+    sku: 'STR-ST-013',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['/products/american-crew-forming-cream.jpg'],
+    variants: [],
+  },
+  {
+    id: 'prod-041',
+    name: 'Argila Amazonia Smooth-Prolonging Shampoo',
+    brand: 'Argila Amazonia',
+    description: 'Helps extend the life of your straightening treatments. Specially formulated to provide a gentle cleanse, the Argila Smooth-Prolonging Shampoo helping to untangle hair, increase softness and leave hair more manageable. Contains no salts or parabens.',
+    ingredients: 'Aqua, Sodium Laureth Sulfate Behenyl Alcohol, Cocamidopropyl Betanine, Cocamide MEA, Disodium Cocamphodiacetate, Glycol Distearate, Peg 90M, Astrocaryum muyumuru seed extract, Phenoxyethanol, Parfum, Hydrolized keratin, Hexyl Cinnamal, CI 19140.',
+    category: 'Shampoo',
+    price: 2350.00,
+    sku: 'STR-SH-010',
+    weight: '300ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-042',
+    name: 'Argila Amazonia Smooth-Prolonging Mask',
+    brand: 'Argila Amazonia',
+    description: `Enriched with white clay and natural murumuru oil, the Argila Smooth-Prolonging Mask reconstructs hair from the inside out. It improves hair vitality, intensifies softness, and reduces frizz. The mask acts gradually, extending the duration of the straightening treatment.
+
+Prolong Your Treatment
+Part of the special home care line specially formulated to extend the life of your Argila smoothing treatment. Best used as aftercare for Argila Amazonia Unidose Smoothing Kit.
+Argila Amazonia is a revolutionary hair-straightening system that provides long-lasting results. Using all natural ingredients from the Amazon, such as white clay and murumuru oil, Argila Amazonia leaves hair smooth, shiny and silky soft.
+All Argila Amazonia products are formulated free of formaldehyde, parabens, ammonia or any other chemical that could be considered harmful.`,
+    ingredients: 'Aqua, Cetearyl, Alcohol, Peg -90M, Propylene Glycol, Paraffinum, Liquidium, Astrocaryum Murumuru seed butter, Hydrolyzed Keratin, Creatine Guar, Hydroxypropyltriminium Chloride, Phenoxytamol, Parfum, Kaolin, Caprylyl Glycol, Benhentrimonium Chloride, Dissodium Edta, Octadecyl, Di-Y-Butyl, Hydroxyhydrocinnamate, Lactic acid, Lonalol, CI 19140.',
+    category: 'Conditioner',
+    price: 2990.00,
+    sku: 'STR-CD-007',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-043',
+    name: 'Argila Amazonia Murumuru Sealer Protecting Spray',
+    brand: 'Argila Amazonia',
+    description: `This heat-activated leave-in harnesses the power of Amazon murumuru oil to naturally strengthen the lipid barrier of the hair, which helps keep Argila Amazonia treated hair smooth and supple. The Argila Murumuru Sealer Protecting Spray also provides hydration, while protecting hair from environmental damage.
+
+Prolong Your Treatment
+Part of the special home care line specially formulated to extend the life of your Argila smoothing treatment. Best used as aftercare for Argila Amazonia Unidose Smoothing Kit.
+Argila Amazonia is a revolutionary hair-straightening system that provides long-lasting results. Using all natural ingredients from the Amazon, such as white clay and murumuru oil, Argila Amazonia leaves hair smooth, shiny and silky soft.
+All Argila Amazonia products are formulated free of formaldehyde, parabens, ammonia or any other chemical that could be considered harmful.`,
+    ingredients: 'Aqua, Glycerin, Allum Cepa extract, Propylene Glycol, Astrocaryum murmur seed butter, Urea, Parfum Amodimethicone, Phenoxythenanol, Kaolin, Caprylyl Glycol, C11-15 Pareth-7, Laureth-9, Trideceth-12 Dissodium Edta, Methylisothiazolinone, Benzyl Salicytate, Hexyl Cinnamal, Limonene, Linalool.',
+    category: 'Styling',
+    price: 1195.00,
+    sku: 'STR-ST-014',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-044',
+    name: 'Argila Amazonia Smooth-Prolonging Shampoo And Mask Duo',
+    brand: 'Argila Amazonia',
+    description: `Argila Amazonia Smooth-Prolonging Shampoo 300ml
+Helps extend the life of your straightening treatments. Specially formulated to provide a gentle cleanse, the Argila Smooth-Prolonging Shampoo helping to untangle hair, increase softness and leave hair more manageable. Contains no salts or parabens.
+Argila Amazonia Smooth-Prolonging Mask 250ml
+Enriched with white clay and natural murumuru oil, the Argila Smooth-Prolonging Mask reconstructs hair from the inside out. It improves hair vitality, intensifies softness, and reduces frizz. The mask acts gradually, extending the duration of the straightening treatment.
+
+Prolong Your Treatment
+Part of the special home care line specially formulated to extend the life of your Argila smoothing treatment. Best used as aftercare for Argila Amazonia Unidose Smoothing Kit.
+Argila Amazonia is a revolutionary hair-straightening system that provides long-lasting results. Using all natural ingredients from the Amazon, such as white clay and murumuru oil, Argila Amazonia leaves hair smooth, shiny and silky soft.
+All Argila Amazonia products are formulated free of formaldehyde, parabens, ammonia or any other chemical that could be considered harmful.`,
+    ingredients: `Argila Amazonia Smooth-Prolonging Shampoo
+Aqua, Sodium Laureth Sulfate Behenyl Alcohol, Cocamidopropyl Betanine, Cocamide MEA, Disodium Cocamphodiacetate, Glycol Distearate, Peg 90M, Astrocaryum muyumuru seed extract, Phenoxyethanol, Parfum, Hydrolized keratin, Hexyl Cinnamal, CI 19140.
+Argila Amazonia Smooth-Prolonging Mask
+Aqua, Cetearyl, Alcohol, Peg -90M, Propylene Glycol, Paraffinum, Liquidium, Astrocaryum Murumuru seed butter, Hydrolyzed Keratin, Creatine Guar, Hydroxypropyltriminium Chloride, Phenoxytamol, Parfum, Kaolin, Caprylyl Glycol, Benhentrimonium Chloride, Dissodium Edta, Octadecyl, Di-Y-Butyl, Hydroxyhydrocinnamate, Lactic acid, Lonalol, CI 19140.`,
+    category: 'Shampoo',
+    price: 5340.00,
+    sku: 'STR-SH-011',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-045',
+    name: 'Argila Amazonia Murumuru Sealer Protecting Spray 100ml',
+    brand: 'Argila Amazonia',
+    description: `This heat-activated leave-in harnesses the power of Amazon murumuru oil to naturally strengthen the lipid barrier of the hair, which helps keep Argila Amazonia treated hair smooth and supple. The Argila Murumuru Sealer Protecting Spray 100ml also provides hydration, while protecting hair from environmental damage.
+
+Prolong Your Treatment
+Part of the special home care line specially formulated to extend the life of your Argila smoothing treatment. Best used as aftercare for Argila Amazonia Unidose Smoothing Kit.
+Argila Amazonia is a revolutionary hair-straightening system that provides long-lasting results. Using all natural ingredients from the Amazon, such as white clay and murumuru oil, Argila Amazonia leaves hair smooth, shiny and silky soft.
+All Argila Amazonia products are formulated free of formaldehyde, parabens, ammonia or any other chemical that could be considered harmful.`,
+    ingredients: 'Aqua, Glycerin, Allum Cepa extract, Propylene Glycol, Astrocaryum murmur seed butter, Urea, Parfum Amodimethicone, Phenoxythenanol, Kaolin, Caprylyl Glycol, C11-15 Pareth-7, Laureth-9, Trideceth-12 Dissodium Edta, Methylisothiazolinone, Benzyl Salicytate, Hexyl Cinnamal, Limonene, Linalool.',
+    category: 'Styling',
+    price: 1195.00,
+    sku: 'STR-ST-015',
+    weight: '100ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-046',
+    name: 'Argila Amazonia Smooth-Prolonging Mask 1000ml',
+    brand: 'Argila Amazonia',
+    description: `Enriched with white clay and natural murumuru oil, the Argila Smooth-Prolonging Mask reconstructs hair from the inside out. It improves hair vitality, intensifies softness, and reduces frizz. The mask acts gradually, extending the duration of the straightening treatment.
+
+Prolong Your Treatment
+Part of the special home care line specially formulated to extend the life of your Argila smoothing treatment. Best used as aftercare for Argila Amazonia Unidose Smoothing Kit.
+Argila Amazonia is a revolutionary hair-straightening system that provides long-lasting results. Using all natural ingredients from the Amazon, such as white clay and murumuru oil, Argila Amazonia leaves hair smooth, shiny and silky soft.
+All Argila Amazonia products are formulated free of formaldehyde, parabens, ammonia or any other chemical that could be considered harmful.`,
+    ingredients: 'Aqua, Cetearyl, Alcohol, Peg -90M, Propylene Glycol, Paraffinum, Liquidium, Astrocaryum Murumuru seed butter, Hydrolyzed Keratin, Creatine Guar, Hydroxypropyltriminium Chloride, Phenoxytamol, Parfum, Kaolin, Caprylyl Glycol, Benhentrimonium Chloride, Dissodium Edta, Octadecyl, Di-Y-Butyl, Hydroxyhydrocinnamate, Lactic acid, Lonalol, CI 19140.',
+    category: 'Conditioner',
+    price: 8300.00,
+    sku: 'STR-CD-008',
+    weight: '1000ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-047',
+    name: 'BaByliss Pro Dry And Straighten Hair Straightener 38mm',
+    brand: 'BaByliss',
+    description: 'Introducing the BaByliss Dry and Straighten Hair Straightener 38mm, perfect for all hair types. Featuring EP TECHNOLOGY plates (38mm x 120mm) and an exclusive ventilation system, it ensures smooth, shiny results. The Advanced Heat Management System™ provides immediate heat-up with 5 temperature settings (115°C to 230°C) for precise control. Achieve salon-quality straightening effortlessly with this high-performance styler.',
+    category: 'Tools',
+    price: 9300.00,
+    sku: 'STR-TL-011',
+    weight: '38mm',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-048',
+    name: 'BaByliss Pro Sleek Expert Styler 24mm',
+    brand: 'BaByliss',
+    description: 'Introducing the BaByliss Sleek Expert Styler 24mm, your ultimate styling tool for perfect hair. This advanced styler features EP TECHNOLOGY plates measuring 24mm x 120mm, providing an exceptional surface for smooth, shiny results. Its curved design also creates perfect curls.',
+    category: 'Tools',
+    price: 9300.00,
+    sku: 'STR-TL-012',
+    weight: '24mm',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-049',
+    name: 'BaByliss Pro Elipsis 3000 Styler',
+    brand: 'BaByliss',
+    description: `Straighten, wave or curl with maximum ease and effectiveness.
+The BaByliss Elipsis 3000 Styler offers superior styling with its wide plates, rapid heat-up, and advanced ceramic heating. Featuring up to 230°C, FullWave Thermal Science, and IonMultiplier Technology, it delivers fast, shiny results for all hair types. Includes a 2.70 m swivel cord and silicone heat mat for convenience.`,
+    category: 'Tools',
+    price: 11900.00,
+    sku: 'STR-TL-013',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-050',
+    name: 'BaByliss Pro Elipsis 3100 Styler',
+    brand: 'BaByliss',
+    description: `Professional styler: straighten, wave and curl!
+Professional hair straightener with metal plates coated with advanced technology EP 5.0. Strengthens the prevention of hair friction for even more softness.`,
+    category: 'Tools',
+    price: 11900.00,
+    sku: 'STR-TL-014',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-051',
+    name: 'BaByliss Pro Ultra Curl Styler 25mm',
+    brand: 'BaByliss',
+    description: `Create perfect curls with only 1 hand in 1 smooth stroke
+The BaByliss Ultra Curl Styler 25mm is a high technology tool and perfectly suitable for all hair types and styles.`,
+    category: 'Tools',
+    price: 8000.00,
+    sku: 'STR-TL-015',
+    weight: '25mm',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-052',
+    name: 'BaByliss Pro Bambino Travel Dryer',
+    brand: 'BaByliss',
+    description: 'The Bambino nomadic hairdryer was created for hairdressers who wish to travel "light", with the strict minimum but without skipping their blow drying. It is ultra powerful and ultra compact! 1200W of power for only 12.5cm.',
+    category: 'Tools',
+    price: 3500.00,
+    sku: 'STR-TL-016',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-053',
+    name: 'BaByliss Pro Crimp 15',
+    brand: 'BaByliss',
+    description: 'BaByliss Pro Crimp 15 crimper is an excellent professional tool that offers a wide range of uses and range of temperature adjustments. Such a tool, of course, will be perfect for additional root volume and fashionable hairstyles.',
+    category: 'Tools',
+    price: 5900.00,
+    sku: 'STR-TL-017',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-054',
+    name: 'Brazilian Blowout Acai Anti-Frizz Shampoo With Color Guard 350ml',
+    brand: 'Brazilian Blowout',
+    description: `Now with next generation color protecting technologies, the Brazilian Blowout Acai Anti-Frizz Shampoo thoroughly cleanses the hair and promotes optimal smoothness while helping keep your treatment and color looking fresh-from-the-salon. An exclusive Brazilian Super-Nutrient Complex infuses the hair with a rich source of amino acids to help strengthen while locking in moisture and locking out humidity. The end result is frizz free-radiant, hair and noticeably better retention of the Brazilian Blowout treatment and color services.*
+*When used regularly with Brazilian Blowout Anti-Frizz Conditioner with Color Guard and Brazilian Blowout Ionic Bonding Spray.`,
+    ingredients: 'Water (Aqua), Sodium Lauroyl Sarcosinate, Cocamidopropyl Betaine, Cocamidopropyl Hydroxysultaine, Sodium Cocoyl Isethionate, Cocamide MIPA, Quaternium-80, Hydroxypropyl Guar Hydroxypropyltrimonium Chloride, Quaternium-95, Amaranthus Caudatus Seed Extract, Ceratonia Siliqua (Carob) Seed Extract, Euterpe Oleracea Fruit Extract, Sodium PCA, Sodium Lactate, Arginine, Aspartic Acid, PCA, Glycine, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Histidine, Phenylalanine, Guar Hydroxypropyltrimonium Chloride, Hydrolyzed Soy Protein, Glycerin, Zea Mays (Corn) Starch, Polyquaternium-16, Propanediol, Lactic Acid, Disodium EDTA, Phenoxyethanol, Chlorphenesin, Caprylyl Glycol, Citronellol, Limonene, Linalool, Fragrance (Parfum).',
+    category: 'Shampoo',
+    price: 2860.00,
+    sku: 'STR-SH-012',
+    weight: '350ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-055',
+    name: 'Brazilian Blowout Acai Anti-Frizz Conditioner With Color Guard 350ml',
+    brand: 'Brazilian Blowout',
+    description: `Now with next generation color protecting technologies, the Brazilian Blowout Acai Anti-Frizz Conditioner infuses the hair with vital moisture and nutrients needed to maintain smooth, strong strands while keeping your treatment and color looking salon fresh.
+An exclusive Brazilian Super-Nutrient Complex fortifies and repairs the hair while locking in moisture and locking out humidity. The end result is soft, frizz-free, radiant hair and noticeably better retention of the Brazilian Blowout treatment and color services*.
+*When used regularly with Brazilian Blowout Acai Anti-Frizz Shampoo with Color Guard and Brazilian Blowout Ionic Bonding Spray.`,
+    ingredients: 'Water (Aqua), Cetearyl Alcohol, Behentrimonium Chloride, Dimethicone, Amodimethicone, Cetyl Alcohol, Hydrolyzed Keratin, Arginine, Glycine, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Mistidine, Phenylalanine, Sodium PCA, Sodium Lactate, Aspartic Acid, PCA, Polyquaternium-7, Stearyl Alcohol, Cetrimonium Bromide, Cetrimonium Chloride, Hyroxypropyl Guar Hydroxypropyltrimonium Chloride, Trideceth-12, Citric Acid, Theobroma Cacao (Cocoa) Seed Butter, Euterpe Oleracea Fruit Extract, Myrciaria Dubia Fruit Extract, Bixa Oreliana Seed Extract, Phenoxyethanol, Caprylyl Glycol, Ethylhexylglycerin, Hexylene Glycol, DMDM Hydrantoin, Fragrance (Parfum).',
+    category: 'Conditioner',
+    price: 3000.00,
+    sku: 'STR-CD-009',
+    weight: '350ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-056',
+    name: 'Brazilian Blowout Acai Brazilian Dry Oil 100ml',
+    brand: 'Brazilian Blowout',
+    description: 'The Brazilian Blowout Acai Brazilian Dry Oil is a fast-absorbing, lightweight oil that can be used daily to smooth, reconstruct and improve the health of all hair types. An exclusive Brazilian Super-Nutrient Complex works to strengthen the hair, reconstructing and smoothing even the most damaged strands without weighing hair down. Adds brilliant shine. Reduces drying time and leaves no residue or build up. Will not alter color. The end result is beautiful, frizz-free radiant hair.',
+    ingredients: 'Water (Aqua), PPG-3 Benzyl Ether Myristate, Cyclopentasiloxane Dimethicone, Cetearyl Alcohol, Behentrimoniumchloride, Panthenol, Hydrolyzed Keratin, Arginine, Glycine, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Mistidine, Phenylalanine, Sodium PCA, Sodium Lactate, Aspartic Acid, PCA, Theobroma Cacao (Cocoa) Seed butter, Euterpe Oleracea Fruit Extract, Myrciaria Dubia Fruit Extract, Bixa Orellana Seed Extract, VP/DMAPA/Acrylates Copolymer, Cetrimonium Chloride, Phenoxyethanol, Caprylyl Glycol, Ethylhexlglycer, Hexylene Glycol, Polyaminopropyl Biguanide, Fragrance (Parfum).',
+    category: 'Oils',
+    price: 2150.00,
+    sku: 'STR-OL-007',
+    weight: '100ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-057',
+    name: 'Brazilian Blowout Acai Ionic Bonding Spray 100ml',
+    brand: 'Brazilian Blowout',
+    description: `The professional Brazilian Blowout Acai Ionic Bonding Spray is a color-safe, residue-free protective system specially formulated to effectively seal the cuticle, promoting optimum longevity of Brazilian Blowout smoothing treatments for the look and feel of week one results up to week ten.*
+*When used a minimum of once a week along with Brazilian Blowout Acai Anti-Frizz Shampoo with Color Guard and Brazilian Blowout Anti-Frizz Conditioner with Color Guard.`,
+    ingredients: 'Cyclotetrasiloxane, Water (Aqua), Cyclopentasiloxane, PPG-3 Benzyl Ether Myristate, Trimethylsiloxyamodimethicone, Panthenol, Dimethiconol, Lysine Carboxymethyl Cysteinate, Creatine, Algae extract, Polyacrylamidopropyltrimonium Chloride, C11-15 Pareth-7, C12-16 Pareth-9, Behentrimonium Chloride, Trideceth-12, Lactic Acid, Polyquaternium-37, Propylene Glycol Dicaprylate/Dicaprate, Trideceth-6, Cocos Nucifera (Coconut) Oil, Cetrimonium Chloride, Cinnamal, Glycolic Acid, Hexyl Cinnamal, Butylphenyl Methylpropional, Alpha Isoemethyl Ionone, Amyl Cinnamal, Hexl Salicylate, Citronellol, Coumarin, Eugenol, Hydroxysohexyl 3-Cyclohexene Carboxaldehyde, Linalool, Benzyl Salicylate, Butylene Glycol, Propylene Glycol, Glycerin, Disodium EDTA, Phenoxythanol, Chlorphenesin, Caprylyl Glycol, Fragrance (Parfum), Yellow 6 (CI 15985).',
+    category: 'Styling',
+    price: 2500.00,
+    sku: 'STR-ST-016',
+    weight: '100ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-058',
+    name: 'Brazilian Blowout Protective Thermal Straightening Balm 240ml',
+    brand: 'Brazilian Blowout',
+    description: `The Brazilian Blowout Protective Thermal Straightening Balm is a powerful, heat activated, humidity resistant formulation that straightens waves/curls and tames frizz while protecting hair from heat styling and environmental stresses.
+An exclusive Brazilian Super-Nutrient Complex reconstructs and strengthens damaged hair while creating a protective protein layer on the hair shaft to straighten, smooth and seal the cuticle. The end result is straighter, smoother, healthier hair with radiant shine.`,
+    ingredients: 'Propylene Glycol, Water (Aqua), Cyclopentasiloxane, Cyclohexaciloxane, Dimethicone, Phenyl Trimethicone, Hexylene Glycol, Dimethiconol, Euterpe Oleracea Fruit Extract, Myrciaria Dubia Fruit Extract, Bixa Orellana Seed Extract, Theobroma Cacao (Cocoa) Seed Butter, Polyacrylamide, C13-14 Isoparaffin, Laureth-7, Phenoxyethanol, Caprylyl Glycol, Ethylhexylglycerin, Fragrance (Parfum), Benzyl Benzoate, Citronelol, Limonene (D&L and DL), Hexylcinnamic Aldehyde, Hexylene Glycol.',
+    category: 'Styling',
+    price: 2360.00,
+    sku: 'STR-ST-017',
+    weight: '240ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-059',
+    name: 'Brazilian Blowout Acai Daily Smoothing Serum 240ml',
+    brand: 'Brazilian Blowout',
+    description: `Brazilian Blowout Acai Daily Smoothing Serum is a unique leave-in styling protectant that smooths, conditions and detangles while protecting the hair from thermal styling and environmental damage.
+An exclusive Brazilian Super-Nutrient Complex infuses the hair with a rich source of amino acids to help strengthen and reconstruct while locking in moisture and locking out humidity. The end result is smooth, frizz-free, radiant hair. Full spectrum UVA/UVB protection.`,
+    ingredients: 'Water, PPG 3 Benzyl Ether Myristate, Cyclopentasiloxane, Dimethicone, Cetearyl Alcohol, Behentrimonium Chloride, Panthenol, Hydrolyzed Keratin, Arginine (L Arginine Hydrochloride), Glycine, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Mistidine, Phenylalanine, Sodium PCA, Sodium Lactate, Aspartic Acid, PCA, Theobroma Cacao (Cocoa) Seed Butter (Cocoa), Euterpe Oleracea (Acai Fruit) Extract, Myrciaria Dubia Fruit Extract, Bixa Orellana (Annatto) Seed Extract, VP Dimethiconylacrylate Copolymer, Cetrimonium Chloride, Phenoxyethanol, Caprylyl Glycol, Ethylhexl Glycerin, Hexylene Glycol, Polyaminopropyl Biguanide, Fragrance',
+    category: 'Oils',
+    price: 3150.00,
+    sku: 'STR-OL-008',
+    weight: '240ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-060',
+    name: 'Brazilian Blowout Deep Conditioning Masque 240ml',
+    brand: 'Brazilian Blowout',
+    description: `The Brazilian Blowout Deep Conditioning Masque is a creamy rich, intense conditioning formula that reconstructs, strengthens and smooths the hair by coating each strand with an exclusive Brazilian Super-Nutrient Complex.
+This complex repairs and fortifies the hair while eliminating frizz, promoting shine and guaranteeing the longest lasting smoothing result.`,
+    ingredients: 'Water, Cetearyl Alcohol, Behentrimonium Chloride, Phenyl Trimethicone, Amodimethicone, Hydrolyzed Keratin, Arginine (L Arginine Hydrochloride), Glycine, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Mistidine, Phenylalanine, Sodium PCA, Sodium Lactate, Aspartic Acid, PCA, Theobroma Cacao (Cocoa) Seed Butter (Cocoa), Euterpe Oleracea (Acai Fruit) Extract, Myrciaria Dubia Fruit Extract, Bixa Orellana (Annatto) Seed Extract, VP/Dimethylaminoethylmethacrylate Copolymer, Citric Acid, Disodium EDTA, Phenoxyethanol, Caprylyl Glycol, Ethylhexl Glycerin, Hexylene Glycol, Fragrance',
+    category: 'Conditioner',
+    price: 3290.00,
+    sku: 'STR-CD-010',
+    weight: '240ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-061',
+    name: 'Brazilian Blowout Acai Anti-Frizz Shampoo And Conditioner Duo',
+    brand: 'Brazilian Blowout',
+    description: `An exclusive Brazilian Super-Nutrient Complex infuses the hair with a rich source of amino acids to help strengthen while locking in moisture and locking out humidity. The end result is frizz free-radiant, hair and noticeably better retention of the Brazilian Blowout treatment and color services.*
+Brazilian Blowout Acai Anti-Frizz Shampoo 350ml
+Now with next generation color protecting technologies, the Brazilian Blowout Acai Anti-Frizz Shampoo thoroughly cleanses the hair and promotes optimal smoothness while helping keep your treatment and color looking fresh-from-the-salon.
+Brazilian Blowout Acai Anti-Frizz Conditioner 350ml
+Now with next generation color protecting technologies, the Brazilian Blowout Acai Anti-Frizz Conditioner infuses the hair with vital moisture and nutrients needed to maintain smooth, strong strands while keeping your treatment and color looking salon fresh.
+*When used regularly with Brazilian Blowout Anti-Frizz Shampoo and Conditioner with Color Guard and Brazilian Blowout Ionic Bonding Spray.`,
+    ingredients: `Brazilian Blowout Acai Anti-Frizz Shampoo 350ml
+Water (Aqua), Sodium Lauroyl Sarcosinate, Cocamidopropyl Betaine, Cocamidopropyl Hydroxysultaine, Sodium Cocoyl Isethionate, Cocamide MIPA, Quaternium-80, Hydroxypropyl Guar Hydroxypropyltrimonium Chloride, Quaternium-95, Amaranthus Caudatus Seed Extract, Ceratonia Siliqua (Carob) Seed Extract, Euterpe Oleracea Fruit Extract, Sodium PCA, Sodium Lactate, Arginine, Aspartic Acid, PCA, Glycine, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Histidine, Phenylalanine, Guar Hydroxypropyltrimonium Chloride, Hydrolyzed Soy Protein, Glycerin, Zea Mays (Corn) Starch, Polyquaternium-16, Propanediol, Lactic Acid, Disodium EDTA, Phenoxyethanol, Chlorphenesin, Caprylyl Glycol, Citronellol, Limonene, Linalool, Fragrance (Parfum).
+Brazilian Blowout Acai Anti-Frizz Conditioner 350ml
+Water (Aqua), Cetearyl Alcohol, Behentrimonium Chloride, Dimethicone, Amodimethicone, Cetyl Alcohol, Hydrolyzed Keratin, Arginine, Glycine, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Mistidine, Phenylalanine, Sodium PCA, Sodium Lactate, Aspartic Acid, PCA, Polyquaternium-7, Stearyl Alcohol, Cetrimonium Bromide, Cetrimonium Chloride, Hyroxypropyl Guar Hydroxypropyltrimonium Chloride, Trideceth-12, Citric Acid, Theobroma Cacao (Cocoa) Seed Butter, Euterpe Oleracea Fruit Extract, Myrciaria Dubia Fruit Extract, Bixa Oreliana Seed Extract, Phenoxyethanol, Caprylyl Glycol, Ethylhexylglycerin, Hexylene Glycol, DMDM Hydrantoin, Fragrance (Parfum).`,
+    category: 'Shampoo',
+    price: 5860.00,
+    sku: 'STR-SH-013',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-062',
+    name: 'Denman Baby Brush',
+    brand: 'Denman',
+    description: `Gentle, luxury hairbrush crafted specifically for delicate infant scalps.
+- Beautiful unisex D86 baby brush with extra-soft bristles
+- 'Elephant' design from Northern Irish artist, James Baker
+- Gentle on the scalp making it perfect for infant hair from newborn to toddler
+- Supplied in a luxury gift box for all your gifting needs`,
+    category: 'Tools',
+    price: 2000.00,
+    sku: 'STR-TL-018',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-063',
+    name: 'Denman Detangling Comb - Pink Crush',
+    brand: 'Denman',
+    description: `The Denman Detangling Comb in Pink Crush is a durable, scratch-proof comb engineered for gentle wet hair care.
+- Equipped with rounded teeth for gentle wet detangling
+- Ideal for preventing hair damage and breakage during detangling
+- Great for distributing shampoo and conditioner
+TOP TIP: Always start at the bottom and work your way up when detangling wet hair`,
+    category: 'Tools',
+    price: 1400.00,
+    sku: 'STR-TL-019',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-064',
+    name: 'Denman Detangling & Styling Paddle Brush - Pink Crush',
+    brand: 'Denman',
+    description: `Versatile 3-in-1 tool designed for longer hair lengths.
+- 3-in-1 brush with famous D3 pins for wet curl definition, detangling and fast blow-drying
+- Perfect for longer length hair
+- Ideal for rapid and smooth blow-drying
+- The air-cushioned pad makes it comfortable on the scalp
+TOP TIP: Rapid blow-drying to remove excess moisture`,
+    category: 'Tools',
+    price: 2300.00,
+    sku: 'STR-TL-020',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-065',
+    name: 'Denman Tangle Tamer Ultra - Pink Crush',
+    brand: 'Denman',
+    description: `Built with advanced detangling technology, this paddle brush gently smooths and untangles even the toughest knots, leaving hair silky soft and manageable.
+- Ideal for wet and dry detangling
+- Perfect size for longer hair lengths
+- Great for use on wigs and hair extensions
+- Powerful detangler for tackling tough knots
+Top Tip: For effective detangling, start brushing hair from the bottom up
+Available in L 24cm x W 8.3cm`,
+    category: 'Tools',
+    price: 2200.00,
+    sku: 'STR-TL-021',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-066',
+    name: 'Denman The Original Styler 9 Row Large Brush Black/White',
+    brand: 'Denman',
+    description: 'This black and white 9 Row D4N Original Styler by Denman is the ultimate multi-functional hairbrush. It shapes, defines curls, detangles, and smooths the hair with expert precision and versatility.',
+    category: 'Tools',
+    price: 1950.00,
+    sku: 'STR-TL-022',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-067',
+    name: 'Denman Original Styler Brush Medium',
+    brand: 'Denman',
+    description: `With its iconic British hairbrush design, the Denman D3 styling brush has gained worldwide love and recognition. The sculpted pins offer precise control for creating perfect curls, while the anti-static rubber pad ensures a firm grip and smooth blow-drying for a flawless, polished look.
+- Perfect for achieving wet curl definition
+- Ideal for blow-drying and precision styling to create a smooth finish
+- 7 row size is great for styling medium length hair
+- Easy to clean by removing the pad and pins component`,
+    category: 'Tools',
+    price: 1900.00,
+    sku: 'STR-TL-023',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-068',
+    name: 'Denman Tangle Tamer Brush - Pink',
+    brand: 'Denman',
+    description: `Perfect for use on wet and dry hair, Denman Tangle Tamer brush feature our unique soft bristle technology. You'll find it simply glides through knots and tangles with ease, leaving your hair feeling smooth, sleek, and entangled. It can also be used with a hairdryer.
+- Detangling wet hair
+- Detangling all types of dry hair, it can brush out curls and waves
+- Perfect for kids, sensitive scalps and those with fragile hair Ideal for wigs and extensions
+Available in L 20cm x W 4cm`,
+    category: 'Tools',
+    price: 1400.00,
+    sku: 'STR-TL-024',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-069',
+    name: 'Denman Shampoo Massager Brush',
+    brand: 'Denman',
+    description: `This 4-in-1 tool detangles, defines curls, styles, and massages your scalp.
+- Compact 4-in-1 brush with 'handy' handle for wet hair detangling, curl definition, styling and scalp massage
+- Use with shampoo, conditioner and treatments
+- Flexible pins are perfect for an invigorating scalp massage
+- Ideal for applying and distributing product throughout the hair
+- Perfect for kids, sensitive scalps, and those with fragile hair
+- Ideal for those with limited finger dexterity
+Top tip: Small for travel but mighty for versatility! Regular scalp massage will encourage hair re-growth`,
+    category: 'Tools',
+    price: 700.00,
+    sku: 'STR-TL-025',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-070',
+    name: 'Dyson Corrale Hair Straightener - Prussian Blue/Rich Copper',
+    brand: 'Dyson',
+    description: `The only straightener with flexing plates that shape to gather hair
+For less frizz, fewer flyaways*
+Less reliance on heat. Without compromising your style.
+By shaping to gather your hair, flexing plates give you enhanced styling - with less reliance on heat.
+Enhanced styling with cord-free versatility
+Up to 30 minutes cord-free styling**, with the thermal performance of a corded machine. And if you need longer, just style with the cable in hybrid charge mode.
+*Direct image analysis vs untreated hair
+**Exact run time depends on your hair and styling habits.`,
+    category: 'Tools',
+    price: 32900.00,
+    sku: 'STR-TL-026',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-071',
+    name: 'Dyson Airwrap i.d. Straight+Wavy Multi-Styler And Dryer - Ceramic Patina/Topaz',
+    brand: 'Dyson',
+    description: `A personalized multi-styler that uses powerful airflow and controlled heat.
+One touch i.d. curl technology program your curls every time.
+Dry. Curl. Shape. Smooth and hide flyaways. With no heat damage.
+Engineered for straight and wavy hair.
+Program your perfect curls. Personalised to you.`,
+    category: 'Tools',
+    price: 36900.00,
+    sku: 'STR-TL-027',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-072',
+    name: 'Dyson Airwrap Hair Multi-Styler And Dryer Complete Long - Nickel/Copper',
+    brand: 'Dyson',
+    description: `Dry. Curl. Shape. Smooth and hide flyaways. With no heat damage.
+Re-engineered attachments harness enhanced Coanda airflow to create your styles.
+Multiple attachments for every style. Barrels to curl and wave in both directions. Brushes to shape and volumise. Powerful blow-dryer that also hides flyaways.
+Suitable for all hair lengths. Optimised for hair that's chest length or longer.
+Engineered for multiple hair types.`,
+    category: 'Tools',
+    price: 34900.00,
+    sku: 'STR-TL-028',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-073',
+    name: 'Dyson Airstrait Straightener - Bright Nickel/Rich Copper',
+    brand: 'Dyson',
+    description: `The Dyson Airstrait uses directional airflow to achieve a smooth, natural finish while preserving hair strength.
+Wet to dry straightening, with air. No hot plates. No heat damage.
+Straightens from wet to dry, simplifying your routine. Reduces time spent by 25%
+For a natural straight shiny finish.`,
+    category: 'Tools',
+    price: 33900.00,
+    sku: 'STR-TL-029',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-074',
+    name: 'Dyson Airstrait Straightener - Prussian Blue/Rich Copper',
+    brand: 'Dyson',
+    description: `The Dyson Airstrait uses directional airflow to achieve a smooth, natural finish while preserving hair strength.
+Wet to dry straightening, with air. No hot plates. No heat damage.
+Straightens from wet to dry, simplifying your routine. Reduces time spent by 25%
+For a natural straight shiny finish.`,
+    category: 'Tools',
+    price: 33900.00,
+    sku: 'STR-TL-030',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-075',
+    name: 'Dyson Supersonic Hair Dryer HD15 With Flyaway Smoother - Prussian Blue/Rich Copper',
+    brand: 'Dyson',
+    description: `The only 2-in-1 brush to smooth and hide flyaways
+Smooth and hide flyaways with the Coanda effect.
+Two smoothing modes in one attachment
+Smoothing mode
+Coanda airflow attracts hair to the surface of the brush. Air is then propelled along the hair strands for a smooth, straighter style.
+Flyaway mode
+Switch modes to focus the Coanda airflow and lift longer hairs to the front, hiding flyaways below. Use on dry hair for a shiny finish.`,
+    category: 'Tools',
+    price: 31500.00,
+    sku: 'STR-TL-031',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-076',
+    name: 'Dyson Supersonic Hair Dryer HD15 With Flyaway Smoother - Iron/Fuchsia',
+    brand: 'Dyson',
+    description: `The only 2-in-1 brush to smooth and hide flyaways
+Smooth and hide flyaways with the Coanda effect.
+Two smoothing modes in one attachment
+Smoothing mode
+Coanda airflow attracts hair to the surface of the brush. Air is then propelled along the hair strands for a smooth, straighter style.
+Flyaway mode
+Switch modes to focus the Coanda airflow and lift longer hairs to the front, hiding flyaways below. Use on dry hair for a shiny finish.`,
+    category: 'Tools',
+    price: 29900.00,
+    sku: 'STR-TL-032',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-077',
+    name: 'Dyson Supersonic Hair Dryer HD15 With Flyaway Smoother - Black/Nickel',
+    brand: 'Dyson',
+    description: `The only 2-in-1 brush to smooth and hide flyaways
+Smooth and hide flyaways with the Coanda effect.
+Two smoothing modes in one attachment
+Smoothing mode
+Coanda airflow attracts hair to the surface of the brush. Air is then propelled along the hair strands for a smooth, straighter style.
+Flyaway mode
+Switch modes to focus the Coanda airflow and lift longer hairs to the front, hiding flyaways below. Use on dry hair for a shiny finish.`,
+    category: 'Tools',
+    price: 29900.00,
+    sku: 'STR-TL-033',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-078',
+    name: 'Kerafill Keratin Treatment Daily Shampoo 280ml',
+    brand: 'Kerafill (Formerly Kerasilk)',
+    description: `Formulated specifically for use after Keratin Hair Treatment, this shampoo cleanses and repairs processed hair without the use of sodium chloride. It also contains smoothing agents that enhance shine and ensure long-lasting smoothness and the effects of the Keratin Treatment.
+Kerafill, formally Kerasilk, offers the same trusted formula with a new name.`,
+    ingredients: 'Aqua, Disodium Laureth Sulfosuccinate, Cocamidopropyl Betaine, Cocamide Dea, Parfum, Dimethicon, Polyquaternium-10, Glycerin, Zinc, Pyrithione, Citric Acid, Allantoin, Guar Hydroxypropyltrimonium Chloride, Methylchloroisothizolinone And Methylisothiazolinone',
+    category: 'Shampoo',
+    price: 1200.00,
+    sku: 'STR-SH-014',
+    weight: '280ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-079',
+    name: 'Kerafill Keratin Treatment Daily Conditioner 280ml',
+    brand: 'Kerafill (Formerly Kerasilk)',
+    description: `This specially formulated daily conditioner guarantees to enhance hair conditioning and add a luminous shine after using Keratin Treatment. Enriched with a moisture replenishing system, it nourishes every hair shaft to promote optimal health and shine.
+Kerafill (formally Kerasilk) offers the same trusted formula with a new name.`,
+    ingredients: 'Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12 And Cetromonium Chloride, Cyclopentasiloxane And Dimethicone, Hydroxyethylcellulose, Parfum, Citric Acid, Methylchloroisothiazolinone And Methyliasothiazolinone, Ci 15985',
+    category: 'Conditioner',
+    price: 1250.00,
+    sku: 'STR-CD-011',
+    weight: '280ml',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
+  {
+    id: 'prod-080',
+    name: 'Kerafill Keratin Treatment Shampoo & Conditioner Duo',
+    brand: 'Kerafill (Formerly Kerasilk)',
+    description: `Kerafill, formally Kerasilk, offers the same trusted formula with a new name. This set is designed to maintain and prolong the effects of your Keratin Treatment.
+Kerafill Keratin Treatment Daily Shampoo 280ml
+Specifically formulated without sodium chloride, it gently cleanses processed hair while repairing and enhancing shine. Smoothing agents ensure your hair stays sleek and soft, prolonging the effects of your Keratin Treatment.
+Kerafill Keratin Treatment Daily Conditioner 280ml
+Infused with a moisture-replenishing system, it enhances hair conditioning and adds luminous shine. This daily conditioner promotes optimal hair health while locking in the smoothness and brilliance of your Keratin Treatment.`,
+    ingredients: `Kerafill Keratin Treatment Daily Shampoo 280ml
+Aqua, Disodium Laureth Sulfosuccinate, Cocamidopropyl Betaine, Cocamide Dea, Parfum, Dimethicon, Polyquaternium-10, Glycerin, Zinc, Pyrithione, Citric Acid, Allantoin, Guar Hydroxypropyltrimonium Chloride, Methylchloroisothizolinone And Methylisothiazolinone
+Kerafill Keratin Treatment Daily Conditioner 280ml
+Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12 And Cetromonium Chloride, Cyclopentasiloxane And Dimethicone, Hydroxyethylcellulose, Parfum, Citric Acid, Methylchloroisothiazolinone And Methyliasothiazolinone, Ci 15985`,
+    category: 'Shampoo',
+    price: 2450.00,
+    sku: 'STR-SH-015',
+    weight: '',
+    stock: 0,
+    hasVariants: false,
+    images: ['https://placehold.co/400x400/F5EDE8/7B1F3A?text=Product+Photo'],
+    variants: [],
+  },
 ];
 
 // ── Customers ────────────────────────────────────────────────
@@ -810,8 +1639,8 @@ export const mockOrders: Order[] = [
 
 // ── Admin Users ───────────────────────────────────────────────
 export const mockAdminUsers: AdminUser[] = [
-  { id: 'adm-001', name: 'Jacob Cohen', email: 'admin@jacoh.com', role: 'admin', lastLogin: '2024-11-30 09:42' },
-  { id: 'adm-002', name: 'Elena Cruz', email: 'manager@jacoh.com', role: 'manager', lastLogin: '2024-11-29 16:15' },
+  { id: 'adm-001', name: 'Jacob Cohen', email: 'admin@jacoh.com', role: 'owner', lastLogin: '2024-11-30 09:42' },
+  { id: 'adm-002', name: 'Elena Cruz', email: 'manager@jacoh.com', role: 'staff', lastLogin: '2024-11-29 16:15' },
   { id: 'adm-003', name: 'Rafael Lopez', email: 'rafael@jacoh.com', role: 'staff', lastLogin: '2024-11-28 11:30' },
   { id: 'adm-004', name: 'Chloe Lim', email: 'chloe@jacoh.com', role: 'staff', lastLogin: '2024-11-27 14:22' },
   { id: 'adm-005', name: 'Mark Ramos', email: 'mark@jacoh.com', role: 'staff', lastLogin: '2024-11-26 10:05' },
