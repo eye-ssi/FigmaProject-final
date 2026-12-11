@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import { useCustomerAuth } from "@/context/CustomerAuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { JacohLogo } from "@/components/JacohLogo";
 
 export default function UserLogin() {
@@ -11,7 +12,8 @@ export default function UserLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const { login } = useCustomerAuth();
+  const { login: customerLogin, logout: customerLogout } = useCustomerAuth();
+  const { login: adminLogin, logout: adminLogout } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -19,11 +21,21 @@ export default function UserLogin() {
     setError("");
     setLoading(true);
     try {
-      const ok = login(email, password);
-      if (!ok) {
-        throw new Error("Invalid email or password. Please try again.");
+      const isPortalUser = adminLogin(email, password);
+      if (isPortalUser) {
+        customerLogout();
+        navigate("/admin/dashboard", { replace: true });
+        return;
       }
-      navigate("/");
+
+      const isCustomer = customerLogin(email, password);
+      if (isCustomer) {
+        adminLogout();
+        navigate("/shop", { replace: true });
+        return;
+      }
+
+      throw new Error("Invalid email or password. Please try again.");
     } catch (err: any) {
       setError(err?.message || "Invalid email or password. Please try again.");
     } finally {
@@ -50,8 +62,8 @@ export default function UserLogin() {
 
           {/* Error Banner */}
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-3 mb-6 flex items-center gap-2">
-              <span>⚠️</span> {error}
+            <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-3 mb-6">
+              {error}
             </div>
           )}
 

@@ -16,9 +16,6 @@ const ProductDetails = lazy(() => import('@/pages/ProductDetails').then(module =
 const Cart = lazy(() => import('@/pages/Cart').then(module => ({ default: module.Cart })));
 const Checkout = lazy(() => import('@/pages/Checkout').then(module => ({ default: module.Checkout })));
 
-// Admin auth
-const AdminLogin = lazy(() => import('@/pages/AdminLogin').then(module => ({ default: module.AdminLogin })));
-
 // Admin pages
 const Dashboard = lazy(() => import('@/pages/admin/Dashboard').then(module => ({ default: module.Dashboard })));
 const ProductManagement = lazy(() => import('@/pages/admin/ProductManagement').then(module => ({ default: module.ProductManagement })));
@@ -154,8 +151,8 @@ function PageContent() {
             }
           />
 
-          {/* ── Admin auth (public) ── */}
-          <Route path="/admin-login" element={<AdminLogin />} />
+          {/* ── Legacy admin login redirect ── */}
+          <Route path="/admin-login" element={<Navigate to="/login" replace />} />
 
           {/* ── Admin (protected) ── */}
           <Route path="/admin/*" element={<AdminRoutes />} />

@@ -5,21 +5,23 @@ import { Product, ProductVariant } from '@/lib/mockData';
 import { getProducts } from '@/lib/productService';
 import { useCart } from '@/context/CartContext';
 import { JacohLogo } from '@/components/JacohLogo';
-import { useAuth } from '@/context/AuthContext';
 import { getBrandBySlug } from '@/lib/brands';
 
 const CATEGORIES = ['All', 'Shampoo', 'Conditioner', 'Oils', 'Styling', 'Tools'] as const;
+const PRODUCTS_PER_PAGE = 16;
 
 export function ShopHome() {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get('cat');
   const queryParam = searchParams.get('q') || '';
   const brandParam = searchParams.get('brand') || '';
+  const sortParam = (searchParams.get('sort') as 'featured' | 'price-asc' | 'price-desc') || 'featured';
+  const pageParam = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
   const activeBrand = brandParam ? getBrandBySlug(brandParam) : undefined;
 
   const [activeTab, setActiveTab] = useState<string>(categoryParam || 'All');
   const [addedId, setAddedId] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
+  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>(sortParam);
   const [concern, setConcern] = useState<string>('All');
   const [variantModalProduct, setVariantModalProduct] = useState<Product | null>(null);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
@@ -27,9 +29,8 @@ export function ShopHome() {
   const [subscribed, setSubscribed] = useState(false);
 
   const { addToCart } = useCart();
-  const { isAuthenticated: isAdminAuthenticated } = useAuth();
 
-  // Sync category param with activeTab
+  // Sync category and sort params
   useEffect(() => {
     if (categoryParam) {
       setActiveTab(categoryParam);
@@ -38,14 +39,31 @@ export function ShopHome() {
     }
   }, [categoryParam]);
 
+  useEffect(() => {
+    setSortBy(sortParam);
+  }, [sortParam]);
+
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
+    const next = new URLSearchParams(searchParams);
+    next.delete('page');
     if (tab === 'All') {
-      searchParams.delete('cat');
-      setSearchParams(searchParams);
+      next.delete('cat');
     } else {
-      setSearchParams({ cat: tab });
+      next.set('cat', tab);
     }
+    setSearchParams(next);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    const next = new URLSearchParams(searchParams);
+    if (newPage <= 1) {
+      next.delete('page');
+    } else {
+      next.set('page', String(newPage));
+    }
+    setSearchParams(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const CONCERN_KEYWORDS: Record<string, string[]> = {
@@ -84,6 +102,13 @@ export function ShopHome() {
     }
     return list;
   }, [activeTab, queryParam, concern, sortBy, brandParam, activeBrand]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
+  const currentPage = Math.min(pageParam, totalPages);
+  const paginatedProducts = useMemo(() => {
+    const start = (currentPage - 1) * PRODUCTS_PER_PAGE;
+    return filteredProducts.slice(start, start + PRODUCTS_PER_PAGE);
+  }, [filteredProducts, currentPage]);
 
   const handleAdd = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
@@ -201,8 +226,7 @@ export function ShopHome() {
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
         {filteredProducts.length === 0 ? (
           <div className="text-center py-24 bg-white rounded-2xl border border-[#EBE5DF] p-8">
-            <p className="text-4xl">🔍</p>
-            <h3 className="mt-3 text-lg font-bold text-[#221C1A]">No items found</h3>
+            <h3 className="mt-3 text-lg font-bold text-[#221C1A]">No products found</h3>
             <p className="text-xs text-stone-500 mt-1">Try viewing all categories or resetting search</p>
             <button
               onClick={() => handleTabChange('All')}
@@ -212,8 +236,9 @@ export function ShopHome() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {filteredProducts.map((product) => {
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {paginatedProducts.map((product) => {
               return (
                 <div
                   key={product.id}
@@ -279,7 +304,51 @@ export function ShopHome() {
                 </div>
               );
             })}
-          </div>
+            </div>
+
+            {/* Pagination Controls */}
+            <nav
+              aria-label="Product pagination"
+              className="mt-10 flex flex-wrap items-center justify-center gap-2"
+            >
+              <button
+                type="button"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage <= 1}
+                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#EBE5DF] bg-white text-[#221C1A] hover:border-[#B86544] hover:text-[#B86544] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[#EBE5DF] disabled:hover:text-[#221C1A] transition-colors"
+              >
+                Previous
+              </button>
+
+              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => {
+                const isActive = pageNum === currentPage;
+                return (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    onClick={() => handlePageChange(pageNum)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`min-w-[36px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+                      isActive
+                        ? 'bg-[#B86544] border-[#B86544] text-white'
+                        : 'bg-white border-[#EBE5DF] text-[#221C1A] hover:border-[#B86544] hover:text-[#B86544]'
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage >= totalPages}
+                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#EBE5DF] bg-white text-[#221C1A] hover:border-[#B86544] hover:text-[#B86544] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-[#EBE5DF] disabled:hover:text-[#221C1A] transition-colors"
+              >
+                Next
+              </button>
+            </nav>
+          </>
         )}
       </main>
 
@@ -290,13 +359,9 @@ export function ShopHome() {
             
             {/* Col 1: Brand & Tagline */}
             <div className="space-y-4">
-              <Link
-                to={isAdminAuthenticated ? '/admin/dashboard' : '/admin-login'}
-                aria-label="Strand & Co. home"
-                className="inline-block cursor-default no-underline"
-              >
+              <div className="inline-block">
                 <JacohLogo size={32} textColor="text-white" showSubtitle={true} />
-              </Link>
+              </div>
               <p className="text-xs text-stone-400 pt-1">
                 Independent beauty. Est. 2019.
               </p>
