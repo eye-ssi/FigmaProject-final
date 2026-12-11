@@ -10,7 +10,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   const { isAuthenticated, user } = useAuth();
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/admin-login" replace />;
+    return <Navigate to="/admin" replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
