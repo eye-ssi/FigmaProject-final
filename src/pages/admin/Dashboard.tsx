@@ -3,11 +3,11 @@ import { Link, useLocation } from 'react-router-dom';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { useAuth } from '@/context/AuthContext';
 import { getProducts } from '@/lib/productService';
-import { getOnlineOrders } from '@/lib/orderService';
+import { StoreAccess, useStoreInbox } from '@/lib/useStoreInbox';
 import { getWalkInSales } from '@/lib/salesService';
 import { getStoreSettings } from '@/lib/storeSettings';
 import { getStockStatus } from '@/lib/inventoryService';
-import { getOpenInquiriesCount } from '@/lib/feedbackService';
+
 
 type PeriodKey = 'Today' | 'Week' | 'Month';
 
@@ -20,7 +20,7 @@ export function Dashboard() {
   const [period, setPeriod] = useState<PeriodKey>('Month');
 
   const products = getProducts();
-  const onlineOrders = getOnlineOrders();
+  const { orders: onlineOrders, inquiries, state } = useStoreInbox();
   const walkInSales = getWalkInSales();
   const threshold = getStoreSettings().receipt.lowStockThreshold;
 
@@ -165,6 +165,7 @@ export function Dashboard() {
   if (!isOwner) {
     return (
       <AdminLayout>
+      <StoreAccess state={state} />
         <div className="space-y-6">
           {accessDenied && (
             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
@@ -207,6 +208,7 @@ export function Dashboard() {
 
   return (
     <AdminLayout>
+      <StoreAccess state={state} />
       <div className="space-y-6">
         {accessDenied && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
@@ -310,7 +312,7 @@ export function Dashboard() {
             </Link>
             <Link to="/admin/feedback" className="bg-white rounded-xl border border-[#EBE5DF] p-3.5 hover:border-[#B86544]">
               <p className="text-[11px] text-stone-500">Open Inquiries</p>
-              <p className="text-xl font-bold text-[#221C1A] mt-1">{getOpenInquiriesCount()}</p>
+              <p className="text-xl font-bold text-[#221C1A] mt-1">{inquiries.filter(i => i.status === 'Open').length}</p>
             </Link>
           </div>
         </div>
