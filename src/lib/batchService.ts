@@ -73,56 +73,53 @@ function backfillOpeningBatches(): InventoryBatch[] {
   return batches;
 }
 
-function reconcileBatchesWithProducts(batches: InventoryBatch[]): InventoryBatch[] {
-  const products = getProducts();
+export function ensureBatchesForProduct(
+  productId: string,
+  variants: Array<{ id: string; sku: string; stock: number }>,
+  costPrice = 0,
+  createdAt?: string
+): void {
+  const raw = localStorage.getItem(BATCHES_KEY);
+  const batches: InventoryBatch[] = raw ? (JSON.parse(raw) as InventoryBatch[]) : backfillOpeningBatches();
   let changed = false;
-  const next = [...batches];
+  const dateRec = (createdAt || new Date().toISOString()).split('T')[0];
 
-  for (const p of products) {
-    const dateRec = (p.createdAt || new Date().toISOString()).split('T')[0];
-    for (const v of p.variants) {
-      const targetStock = Math.max(0, Number(v.stock || 0));
-      const variantBatches = next.filter(
-        (b) => b.productId === p.id && b.variantId === v.id
-      );
-      const batchSum = variantBatches.reduce(
-        (s, b) => s + Number(b.remainingQty || 0),
-        0
-      );
+  for (const v of variants) {
+    const targetStock = Math.max(0, Number(v.stock || 0));
+    const batchSum = batches
+      .filter((b) => b.productId === productId && b.variantId === v.id)
+      .reduce((s, b) => s + Number(b.remainingQty || 0), 0);
 
-      if (targetStock > batchSum) {
-        const diff = targetStock - batchSum;
-        next.push({
-          id: `batch-sync-${p.id}-${v.id}-${Date.now().toString(36)}`,
-          organizationId: ORG_ID,
-          productId: p.id,
-          variantId: v.id,
-          sku: v.sku,
-          batchCode: `SYNC-${v.sku}`,
-          dateReceived: dateRec,
-          initialQty: diff,
-          remainingQty: diff,
-          unitCost: Number(p.costPrice || 0),
-          sourceRef: 'STOCK-SYNC',
-          createdAt: p.createdAt || new Date().toISOString(),
-        });
-        changed = true;
-      }
+    if (targetStock > batchSum) {
+      const diff = targetStock - batchSum;
+      batches.push({
+        id: `batch-sync-${productId}-${v.id}-${Date.now().toString(36)}`,
+        organizationId: ORG_ID,
+        productId,
+        variantId: v.id,
+        sku: v.sku,
+        batchCode: `SYNC-${v.sku}`,
+        dateReceived: dateRec,
+        initialQty: diff,
+        remainingQty: diff,
+        unitCost: Number(costPrice || 0),
+        sourceRef: 'STOCK-SYNC',
+        createdAt: createdAt || new Date().toISOString(),
+      });
+      changed = true;
     }
   }
 
   if (changed) {
-    localStorage.setItem(BATCHES_KEY, JSON.stringify(next));
+    localStorage.setItem(BATCHES_KEY, JSON.stringify(batches));
   }
-  return next;
 }
 
 export function getBatches(): InventoryBatch[] {
   try {
     const raw = localStorage.getItem(BATCHES_KEY);
     if (!raw) return backfillOpeningBatches();
-    const parsed = JSON.parse(raw) as InventoryBatch[];
-    return reconcileBatchesWithProducts(parsed);
+    return JSON.parse(raw) as InventoryBatch[];
   } catch {
     return backfillOpeningBatches();
   }

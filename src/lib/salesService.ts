@@ -1,6 +1,6 @@
 import { getProducts } from './productService';
 import { logActivity } from './activityService';
-import { deductStockFIFO } from './batchService';
+import { deductStockFIFO, ensureBatchesForProduct } from './batchService';
 
 export interface WalkInSaleItem {
   productId: string;
@@ -93,6 +93,10 @@ export function createWalkInSale(input: {
 
   // Deduct variant stock FIFO
   for (const item of input.items) {
+    const prod = products.find((p) => p.id === item.productId);
+    if (prod) {
+      ensureBatchesForProduct(prod.id, prod.variants, prod.costPrice, prod.createdAt);
+    }
     const res = deductStockFIFO(
       item.variantId,
       item.qty,

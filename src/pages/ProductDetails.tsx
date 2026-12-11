@@ -27,9 +27,18 @@ export function ProductDetails() {
     return getProducts().find((p) => p.id === id);
   }, [id, stockTick]);
 
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(() => {
-    return product && product.variants.length > 0 ? product.variants[0] : undefined;
+  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(() => {
+    return product && product.variants.length > 0 ? product.variants[0].id : undefined;
   });
+
+  const selectedVariant = useMemo(() => {
+    if (!product || product.variants.length === 0) return undefined;
+    return product.variants.find((v) => v.id === selectedVariantId) || product.variants[0];
+  }, [product, selectedVariantId]);
+
+  const setSelectedVariant = (v: ProductVariant) => {
+    setSelectedVariantId(v.id);
+  };
 
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);

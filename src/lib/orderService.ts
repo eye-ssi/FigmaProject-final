@@ -1,8 +1,14 @@
 import { mockOrders, Order } from './mockData';
-import { getProducts } from './productService';
+import { getProducts, saveAllProducts } from './productService';
 import { logActivity } from './activityService';
-import { deductStockFIFO, getBatches, restoreBatchesForOrder } from './batchService';
-import { addStockLog } from './stockLogService';
+import {
+  deductStockFIFO,
+  ensureBatchesForProduct,
+  getBatchDeductions,
+  getBatches,
+  restoreBatchesForOrder,
+} from './batchService';
+import { addStockLog, getStockLogs } from './stockLogService';
 
 export type OrderStatus = 'Placed' | 'Packed' | 'Shipped' | 'Delivered' | 'Cancelled' | 'Refunded';
 export type FulfillmentStatus =
@@ -161,8 +167,83 @@ function normalizeOrder(o: Order | ManagedOrder): ManagedOrder {
   };
 }
 
+export function runOneTimeStockDataFix(): void {
+  const FIX_KEY = 'strand_stock_fix_v2';
+  if (localStorage.getItem(FIX_KEY)) return;
+  localStorage.setItem(FIX_KEY, new Date().toISOString());
+
+  // 1. Ensure product.stock === sum(variants.stock) for all products
+  const products = getProducts();
+  let productsChanged = false;
+  const fixedProducts = products.map((p) => {
+    if (p.variants.length > 0) {
+      const sum = p.variants.reduce((acc, v) => acc + Number(v.stock || 0), 0);
+      if (p.stock !== sum) {
+        productsChanged = true;
+        return { ...p, stock: sum };
+      }
+    }
+    return p;
+  });
+  if (productsChanged) {
+    saveAllProducts(fixedProducts);
+  }
+
+  // 2. Ensure batches cover current variant stock before fixing un-deducted orders
+  for (const p of fixedProducts) {
+    ensureBatchesForProduct(p.id, p.variants, p.costPrice, p.createdAt);
+  }
+
+  // 3. Find accepted/later-status online orders that were never deducted (e.g. SC-889589)
+  const rawOrders = localStorage.getItem(ORDERS_KEY);
+  if (!rawOrders) return;
+  const orders = (JSON.parse(rawOrders) as Array<Order | ManagedOrder>).map(normalizeOrder);
+  const existingLogs = getStockLogs();
+  const existingDeductions = getBatchDeductions();
+
+  for (const o of orders) {
+    if (
+      o.orderStatus === 'accepted' ||
+      o.orderStatus === 'preparing' ||
+      o.orderStatus === 'ready_for_delivery' ||
+      o.orderStatus === 'completed'
+    ) {
+      // Skip legacy seeded orders
+      if (o.id.startsWith('ORD-2024-') || o.id.startsWith('ORD-SAMPLE-')) continue;
+      const hasLog = existingLogs.some((l) => l.orderId === o.id && l.reason === 'order_accepted');
+      const hasDeduction = existingDeductions.some((d) => d.orderId === o.id);
+      if (!hasLog && !hasDeduction) {
+        const currentProducts = getProducts();
+        for (const item of o.items) {
+          const prod = currentProducts.find((p) => p.id === item.productId);
+          if (!prod) continue;
+          const variant =
+            (item.variantId && prod.variants.find((v) => v.id === item.variantId)) ||
+            prod.variants.find((v) => v.label.toLowerCase() === (item.variant || '').toLowerCase()) ||
+            prod.variants[0];
+          const qty = Math.max(1, Number(item.qty || 1));
+          if (variant) {
+            const res = deductStockFIFO(variant.id, qty, o.id, prod.id, variant.sku);
+            if (res.ok) {
+              addStockLog({
+                productId: prod.id,
+                variantId: variant.id,
+                changeQuantity: -qty,
+                reason: 'order_accepted',
+                orderId: o.id,
+                userId: o.acceptedBy || 'system-migration',
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 export function getOnlineOrders(): ManagedOrder[] {
   try {
+    runOneTimeStockDataFix();
     const raw = localStorage.getItem(ORDERS_KEY);
     if (!raw) {
       const seeded = mockOrders.map(normalizeOrder);
@@ -271,7 +352,16 @@ export function acceptOnlineOrder(
     return { ok: false, error: `Order ${orderId} has already been processed (${target.orderStatus}).` };
   }
 
-  // Reconcile batches with variant stock first, then re-check every item
+  // Ensure batches exist for each ordered product before checking/deducting
+  const productsBefore = getProducts();
+  for (const item of target.items) {
+    const prod = productsBefore.find((p) => p.id === item.productId);
+    if (prod) {
+      ensureBatchesForProduct(prod.id, prod.variants, prod.costPrice, prod.createdAt);
+    }
+  }
+
+  // Re-check every item against variant stock and batches
   const allBatches = getBatches();
   const products = getProducts();
   const shortages: string[] = [];
@@ -329,10 +419,21 @@ export function acceptOnlineOrder(
     };
   }
 
+  // Snapshot before deducting so multi-item acceptance is atomic
+  const snapProducts = localStorage.getItem('strand_products');
+  const snapBatches = localStorage.getItem('strand_inventory_batches');
+  const snapDeductions = localStorage.getItem('strand_batch_deductions');
+  const snapMovements = localStorage.getItem('strand_stock_movements');
+
   // Deduct stock FIFO and write stock logs
   for (const d of deductions) {
     const res = deductStockFIFO(d.variantId, d.qty, target.id, d.productId, d.sku);
     if (res.ok === false) {
+      // Roll back any partial deductions
+      if (snapProducts !== null) localStorage.setItem('strand_products', snapProducts);
+      if (snapBatches !== null) localStorage.setItem('strand_inventory_batches', snapBatches);
+      if (snapDeductions !== null) localStorage.setItem('strand_batch_deductions', snapDeductions);
+      if (snapMovements !== null) localStorage.setItem('strand_stock_movements', snapMovements);
       return {
         ok: false,
         error: `Cannot accept: ${d.productName} (${d.variantLabel}) needs ${d.qty} but only ${res.available ?? 0} in stock.`,
@@ -342,7 +443,7 @@ export function acceptOnlineOrder(
       productId: d.productId,
       variantId: d.variantId,
       changeQuantity: -d.qty,
-      reason: 'order_accepted',
+      reason: 'Order accepted',
       orderId: target.id,
       userId,
     });

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -32,6 +32,16 @@ export default function ProductManagement() {
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name-asc">("newest");
   const [notice, setNotice] = useState("");
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const refresh = () => setProducts(getProducts());
+    const interval = setInterval(refresh, 5000);
+    window.addEventListener("storage", refresh);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const list = products.filter((p) => {
