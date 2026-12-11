@@ -1,3 +1,4 @@
+import { ProductInquiry } from '@/components/ProductInquiry';
 import { useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
@@ -267,6 +268,7 @@ export function ProductDetails() {
 
           </div>
         </div>
+        <ProductInquiry product={product.name} />
       </main>
 
       {/* Footer */}
