@@ -1,12 +1,12 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { mockProducts, Product, ProductVariant } from '@/lib/mockData';
 import { useCart } from '@/context/CartContext';
 import { JacohLogo } from '@/components/JacohLogo';
-import { useAuth } from '@/context/AuthContext';
 import { getBrandBySlug } from '@/lib/brands';
 
+const PAGE_SIZE = 8;
 const CATEGORIES = ['All', 'Shampoo', 'Conditioner', 'Oils', 'Styling', 'Tools'] as const;
 
 export function ShopHome() {
@@ -16,7 +16,8 @@ export function ShopHome() {
   const brandParam = searchParams.get('brand') || '';
   const activeBrand = brandParam ? getBrandBySlug(brandParam) : undefined;
 
-  const [activeTab, setActiveTab] = useState<string>(categoryParam || 'All');
+  const activeTab = categoryParam || 'All';
+  const catalog = useRef<HTMLElement>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
   const [concern, setConcern] = useState<string>('All');
@@ -26,26 +27,14 @@ export function ShopHome() {
   const [subscribed, setSubscribed] = useState(false);
 
   const { addToCart } = useCart();
-  const { isAuthenticated: isAdminAuthenticated } = useAuth();
-
-  // Sync category param with activeTab
-  useEffect(() => {
-    if (categoryParam) {
-      setActiveTab(categoryParam);
-    } else {
-      setActiveTab('All');
-    }
-  }, [categoryParam]);
-
-  const handleTabChange = (tab: string) => {
-    setActiveTab(tab);
-    if (tab === 'All') {
-      searchParams.delete('cat');
-      setSearchParams(searchParams);
-    } else {
-      setSearchParams({ cat: tab });
-    }
+  const changeFilter = (key: string, value: string) => {
+    const params = new URLSearchParams(searchParams);
+    params.delete('page');
+    if (value) params.set(key, value);
+    else params.delete(key);
+    setSearchParams(params);
   };
+  const handleTabChange = (tab: string) => changeFilter('cat', tab === 'All' ? '' : tab);
 
   const CONCERN_KEYWORDS: Record<string, string[]> = {
     'Hair Fall': ['growth', 'fall', 'thinning', 'ginger', 'rosemary', 'castor', 'root'],
@@ -83,6 +72,20 @@ export function ShopHome() {
     }
     return list;
   }, [activeTab, queryParam, concern, sortBy, brandParam, activeBrand]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+  const requestedPage = Number(searchParams.get('page'));
+  const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(pageCount, requestedPage)) : 1;
+  const first = (page - 1) * PAGE_SIZE;
+  const pageProducts = filteredProducts.slice(first, first + PAGE_SIZE);
+
+  function changePage(next: number) {
+    const params = new URLSearchParams(searchParams);
+    if (next === 1) params.delete('page');
+    else params.set('page', String(next));
+    setSearchParams(params);
+    catalog.current?.scrollIntoView({ block: 'start' });
+  }
 
   const handleAdd = (product: Product, e: React.MouseEvent) => {
     e.preventDefault();
@@ -183,10 +186,7 @@ export function ShopHome() {
             <div className="flex items-center gap-2 text-xs text-stone-500 py-2">
               <span>Search: "{queryParam}"</span>
               <button
-                onClick={() => {
-                  searchParams.delete('q');
-                  setSearchParams(searchParams);
-                }}
+                onClick={() => changeFilter('q', '')}
                 className="text-stone-400 hover:text-stone-700"
               >
                 ✕
@@ -197,14 +197,14 @@ export function ShopHome() {
       </div>
 
       {/* ─── Product Cards Grid (matching screenshots 2, 3, 4) ─── */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+      <main ref={catalog} className="scroll-mt-32 flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
         {filteredProducts.length === 0 ? (
           <div className="text-center py-24 bg-white rounded-2xl border border-[#EBE5DF] p-8">
             <p className="text-4xl">🔍</p>
             <h3 className="mt-3 text-lg font-bold text-[#221C1A]">No items found</h3>
             <p className="text-xs text-stone-500 mt-1">Try viewing all categories or resetting search</p>
             <button
-              onClick={() => handleTabChange('All')}
+              onClick={() => setSearchParams({})}
               className="mt-4 px-4 py-2 bg-[#B86544] text-white text-xs font-semibold rounded-lg"
             >
               Reset to All Products
@@ -212,7 +212,7 @@ export function ShopHome() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {filteredProducts.map((product) => {
+            {pageProducts.map((product) => {
               return (
                 <div
                   key={product.id}
@@ -275,6 +275,11 @@ export function ShopHome() {
             })}
           </div>
         )}
+        {pageCount > 1 && <nav aria-label="Product pages" className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm">
+          <button disabled={page === 1} onClick={() => changePage(page - 1)} className="rounded-lg border bg-white px-4 py-2 disabled:opacity-40">Previous</button>
+          <span aria-live="polite">Page {page} of {pageCount}</span>
+          <button disabled={page === pageCount} onClick={() => changePage(page + 1)} className="rounded-lg border bg-white px-4 py-2 disabled:opacity-40">Next</button>
+        </nav>}
       </main>
 
       {/* ─── Footer (matching screenshot 4) ─── */}
@@ -284,13 +289,7 @@ export function ShopHome() {
             
             {/* Col 1: Brand & Tagline */}
             <div className="space-y-4">
-              <Link
-                to={isAdminAuthenticated ? '/admin/dashboard' : '/admin-login'}
-                aria-label="Strand & Co. home"
-                className="inline-block cursor-default no-underline"
-              >
-                <JacohLogo size={32} textColor="text-white" showSubtitle={true} />
-              </Link>
+              <JacohLogo size={32} textColor="text-white" showSubtitle={true} />
               <p className="text-xs text-stone-400 pt-1">
                 Independent beauty. Est. 2019.
               </p>
