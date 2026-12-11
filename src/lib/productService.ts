@@ -78,10 +78,12 @@ export function getProducts(): ManagedProduct[] {
       .filter((p) => !existingIds.has(p.id))
       .map((p, i) => migrateProduct(p, parsed.length + i));
     const merged = missing.length > 0 ? [...parsed, ...missing] : parsed;
-    if (missing.length > 0) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    const finalList = merged.map((p, i) => migrateProduct(p, i));
+    const serialized = JSON.stringify(finalList);
+    if (missing.length > 0 || serialized !== raw) {
+      localStorage.setItem(STORAGE_KEY, serialized);
     }
-    return merged.map((p, i) => migrateProduct(p, i));
+    return finalList;
   } catch {
     return mockProducts.map((p, i) => migrateProduct(p, i));
   }

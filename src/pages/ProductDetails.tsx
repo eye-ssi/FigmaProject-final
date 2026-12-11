@@ -99,9 +99,14 @@ export function ProductDetails() {
             {/* Left: Product Image */}
             <div className="flex flex-col items-center justify-center p-8 bg-white rounded-xl border border-stone-100 aspect-square">
               <img
-                src={product.images[0]}
+                src={product.images[0] || '/products/placeholder.svg'}
                 alt={product.name}
                 className="max-h-96 max-w-full object-contain"
+                onError={(e) => {
+                  if (!e.currentTarget.src.endsWith('/products/placeholder.svg')) {
+                    e.currentTarget.src = '/products/placeholder.svg';
+                  }
+                }}
               />
             </div>
 

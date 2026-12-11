@@ -223,10 +223,15 @@ export function ShopHome() {
                     {/* Clean white photo canvas */}
                     <div className="relative aspect-square w-full rounded-lg bg-white overflow-hidden flex items-center justify-center p-2">
                       <img
-                        src={product.images[0]}
+                        src={product.images[0] || '/products/placeholder.svg'}
                         alt={product.name}
                         className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
+                        onError={(e) => {
+                          if (!e.currentTarget.src.endsWith('/products/placeholder.svg')) {
+                            e.currentTarget.src = '/products/placeholder.svg';
+                          }
+                        }}
                       />
                     </div>
 
