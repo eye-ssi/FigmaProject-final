@@ -90,11 +90,26 @@ export function getProducts(): ManagedProduct[] {
     const parsed = (JSON.parse(raw) as ManagedProduct[])
       .filter((p) => !REMOVED_SEED_IDS.has(p.id))
       .map((p, i) => migrateProduct(p, i));
-    const existingIds = new Set(parsed.map((p) => p.id));
+
+    const RESTOCK_KEY = 'strand_restock_v1';
+    const needsRestock = !localStorage.getItem(RESTOCK_KEY);
+    const restockedParsed = needsRestock
+      ? parsed.map((p) => {
+          const updatedVariants = p.variants.map((v) =>
+            Number(v.stock || 0) <= 0 ? { ...v, stock: 15 } : v
+          );
+          const total = updatedVariants.reduce((sum, v) => sum + Number(v.stock || 0), 0);
+          return { ...p, variants: updatedVariants, stock: total };
+        })
+      : parsed;
+    if (needsRestock) {
+      localStorage.setItem(RESTOCK_KEY, new Date().toISOString());
+    }
+    const existingIds = new Set(restockedParsed.map((p) => p.id));
     const missing = mockProducts
       .filter((p) => !existingIds.has(p.id))
-      .map((p, i) => migrateProduct(p, parsed.length + i));
-    const merged = missing.length > 0 ? [...parsed, ...missing] : parsed;
+      .map((p, i) => migrateProduct(p, restockedParsed.length + i));
+    const merged = missing.length > 0 ? [...restockedParsed, ...missing] : restockedParsed;
     const finalList = merged.map((p, i) => migrateProduct(p, i));
     const serialized = JSON.stringify(finalList);
     if (missing.length > 0 || serialized !== raw) {
