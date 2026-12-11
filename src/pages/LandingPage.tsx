@@ -13,9 +13,6 @@ export function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             {/* Left Copy */}
             <div>
-              <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#8C7E75] mb-4">
-                NEW ARRIVALS — AUTUMN 2026
-              </p>
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#1C1917] leading-[1.08] mb-6">
                 Hair care that{' '}
                 <span className="italic font-normal text-[#B86544]">earns its place</span>{' '}

@@ -174,9 +174,6 @@ export function ShopHome() {
           
           {/* Left: Editorial Headline */}
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.25em] text-stone-500 uppercase mb-4">
-              NEW ARRIVALS — AUTUMN 2026
-            </p>
             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-serif font-bold text-[#221C1A] tracking-tight leading-[1.08]">
               Hair care that <br />
               <span className="text-[#B86544] font-serif italic font-normal">earns its place</span> <br />
