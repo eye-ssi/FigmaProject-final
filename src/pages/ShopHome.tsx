@@ -6,22 +6,24 @@ import { getProducts } from '@/lib/productService';
 import { useCart } from '@/context/CartContext';
 import { JacohLogo } from '@/components/JacohLogo';
 import { getBrandBySlug } from '@/lib/brands';
+import { getReviews } from '@/lib/feedbackService';
 
 const CATEGORIES = ['All', 'Shampoo', 'Conditioner', 'Oils', 'Styling', 'Tools'] as const;
 const PRODUCTS_PER_PAGE = 16;
+type SortOption = 'featured' | 'newest' | 'top-rated' | 'price-asc' | 'price-desc';
 
 export function ShopHome() {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get('cat');
   const queryParam = searchParams.get('q') || '';
   const brandParam = searchParams.get('brand') || '';
-  const sortParam = (searchParams.get('sort') as 'featured' | 'price-asc' | 'price-desc') || 'featured';
+  const sortParam = (searchParams.get('sort') as SortOption) || 'featured';
   const pageParam = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
   const activeBrand = brandParam ? getBrandBySlug(brandParam) : undefined;
 
   const [activeTab, setActiveTab] = useState<string>(categoryParam || 'All');
   const [addedId, setAddedId] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>(sortParam);
+  const [sortBy, setSortBy] = useState<SortOption>(sortParam);
   const [concern, setConcern] = useState<string>('All');
   const [variantModalProduct, setVariantModalProduct] = useState<Product | null>(null);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
@@ -78,6 +80,18 @@ export function ShopHome() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSortChange = (nextSort: SortOption) => {
+    setSortBy(nextSort);
+    const next = new URLSearchParams(searchParams);
+    next.delete('page');
+    if (nextSort === 'featured') {
+      next.delete('sort');
+    } else {
+      next.set('sort', nextSort);
+    }
+    setSearchParams(next);
+  };
+
   const CONCERN_KEYWORDS: Record<string, string[]> = {
     'Hair Fall': ['growth', 'fall', 'thinning', 'ginger', 'rosemary', 'castor', 'root'],
     'Frizz Control': ['frizz', 'smooth', 'keratin', 'humidity', 'sleek', 'gloss', 'dream coat'],
@@ -106,6 +120,36 @@ export function ShopHome() {
       return matchCategory && matchQuery && matchConcern && matchBrand;
     });
 
+    if (sortBy === 'newest') {
+      return [...list].sort((a, b) => {
+        const timeA = new Date(a.createdAt || 0).getTime();
+        const timeB = new Date(b.createdAt || 0).getTime();
+        if (timeB !== timeA) return timeB - timeA;
+        return b.id.localeCompare(a.id);
+      });
+    }
+    if (sortBy === 'top-rated') {
+      const reviews = getReviews();
+      const ratingMap = new Map<string, { sum: number; count: number }>();
+      for (const r of reviews) {
+        const key = (r.product || '').toLowerCase();
+        const cur = ratingMap.get(key) || { sum: 0, count: 0 };
+        cur.sum += Number(r.rating || 0);
+        cur.count += 1;
+        ratingMap.set(key, cur);
+      }
+      return [...list].sort((a, b) => {
+        const ra = ratingMap.get(a.name.toLowerCase());
+        const rb = ratingMap.get(b.name.toLowerCase());
+        const avgA = ra && ra.count > 0 ? ra.sum / ra.count : 0;
+        const avgB = rb && rb.count > 0 ? rb.sum / rb.count : 0;
+        if (avgB !== avgA) return avgB - avgA;
+        const countA = ra?.count || 0;
+        const countB = rb?.count || 0;
+        if (countB !== countA) return countB - countA;
+        return Number(b.stock || 0) - Number(a.stock || 0);
+      });
+    }
     if (sortBy === 'price-asc') {
       return [...list].sort((a, b) => a.price - b.price);
     }
@@ -220,20 +264,45 @@ export function ShopHome() {
             })}
           </div>
 
-          {queryParam && (
-            <div className="flex items-center gap-2 text-xs text-stone-500 py-2">
-              <span>Search: "{queryParam}"</span>
-              <button
-                onClick={() => {
-                  searchParams.delete('q');
-                  setSearchParams(searchParams);
-                }}
-                className="text-stone-400 hover:text-stone-700"
+          <div className="flex items-center gap-4 py-2 flex-shrink-0">
+            {queryParam && (
+              <div className="flex items-center gap-2 text-xs text-stone-500">
+                <span>Search: &quot;{queryParam}&quot;</span>
+                <button
+                  onClick={() => {
+                    const next = new URLSearchParams(searchParams);
+                    next.delete('q');
+                    next.delete('page');
+                    setSearchParams(next);
+                  }}
+                  className="text-stone-400 hover:text-stone-700"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="shop-sort-select"
+                className="text-xs font-bold text-[#221C1A] whitespace-nowrap"
               >
-                ✕
-              </button>
+                Sort:
+              </label>
+              <select
+                id="shop-sort-select"
+                value={sortBy}
+                onChange={(e) => handleSortChange(e.target.value as SortOption)}
+                className="px-3 py-1.5 rounded-lg border border-[#EBE5DF] bg-white text-xs text-[#221C1A] focus:outline-none focus:ring-1 focus:ring-[#B86544] cursor-pointer"
+              >
+                <option value="featured">Featured</option>
+                <option value="newest">Newest</option>
+                <option value="top-rated">Top Rated</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
             </div>
-          )}
+          </div>
         </div>
       </div>
 
