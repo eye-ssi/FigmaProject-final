@@ -59,6 +59,7 @@ export function Checkout() {
       const orderItems = items.map((i) => ({
         productId: i.productId,
         productName: i.productName,
+        variantId: i.variantId,
         variant: i.variantLabel || 'Standard',
         qty: i.quantity,
         price: i.price,

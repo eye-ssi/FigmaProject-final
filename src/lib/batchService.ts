@@ -73,11 +73,56 @@ function backfillOpeningBatches(): InventoryBatch[] {
   return batches;
 }
 
+function reconcileBatchesWithProducts(batches: InventoryBatch[]): InventoryBatch[] {
+  const products = getProducts();
+  let changed = false;
+  const next = [...batches];
+
+  for (const p of products) {
+    const dateRec = (p.createdAt || new Date().toISOString()).split('T')[0];
+    for (const v of p.variants) {
+      const targetStock = Math.max(0, Number(v.stock || 0));
+      const variantBatches = next.filter(
+        (b) => b.productId === p.id && b.variantId === v.id
+      );
+      const batchSum = variantBatches.reduce(
+        (s, b) => s + Number(b.remainingQty || 0),
+        0
+      );
+
+      if (targetStock > batchSum) {
+        const diff = targetStock - batchSum;
+        next.push({
+          id: `batch-sync-${p.id}-${v.id}-${Date.now().toString(36)}`,
+          organizationId: ORG_ID,
+          productId: p.id,
+          variantId: v.id,
+          sku: v.sku,
+          batchCode: `SYNC-${v.sku}`,
+          dateReceived: dateRec,
+          initialQty: diff,
+          remainingQty: diff,
+          unitCost: Number(p.costPrice || 0),
+          sourceRef: 'STOCK-SYNC',
+          createdAt: p.createdAt || new Date().toISOString(),
+        });
+        changed = true;
+      }
+    }
+  }
+
+  if (changed) {
+    localStorage.setItem(BATCHES_KEY, JSON.stringify(next));
+  }
+  return next;
+}
+
 export function getBatches(): InventoryBatch[] {
   try {
     const raw = localStorage.getItem(BATCHES_KEY);
     if (!raw) return backfillOpeningBatches();
-    return JSON.parse(raw) as InventoryBatch[];
+    const parsed = JSON.parse(raw) as InventoryBatch[];
+    return reconcileBatchesWithProducts(parsed);
   } catch {
     return backfillOpeningBatches();
   }
@@ -181,7 +226,7 @@ export function deductStockFIFO(
   orderId: string,
   productId: string,
   sku: string
-): { ok: true; totalCost: number } | { ok: false; error: string } {
+): { ok: true; totalCost: number } | { ok: false; error: string; available?: number } {
   const allBatches = getBatches();
   const variantBatches = allBatches
     .filter((b) => b.productId === productId && b.variantId === variantId && b.remainingQty > 0)
@@ -192,7 +237,11 @@ export function deductStockFIFO(
 
   const totalAvailable = variantBatches.reduce((s, b) => s + Number(b.remainingQty), 0);
   if (totalAvailable < qty) {
-    return { ok: false, error: 'Insufficient stock available.' };
+    return {
+      ok: false,
+      error: `Needs ${qty} but only ${totalAvailable} in stock.`,
+      available: totalAvailable,
+    };
   }
 
   let remainingToDeduct = qty;

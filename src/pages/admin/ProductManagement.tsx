@@ -332,7 +332,15 @@ export default function ProductManagement() {
 
                         {/* Stock */}
                         <td className="px-4 py-3 text-gray-700 font-medium">
-                          {stock}
+                          <div>{stock}</div>
+                          {Array.isArray((product as any).variants) &&
+                            (product as any).variants.length > 0 && (
+                              <div className="text-[11px] text-gray-400 font-normal mt-0.5">
+                                {(product as any).variants
+                                  .map((v: any) => `${v.label || 'Standard'}: ${Number(v.stock || 0)}`)
+                                  .join(', ')}
+                              </div>
+                            )}
                         </td>
 
                         {/* Status */}

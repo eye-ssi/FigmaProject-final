@@ -1,7 +1,7 @@
 import { mockOrders, Order } from './mockData';
 import { getProducts } from './productService';
 import { logActivity } from './activityService';
-import { deductStockFIFO, restoreBatchesForOrder } from './batchService';
+import { deductStockFIFO, getBatches, restoreBatchesForOrder } from './batchService';
 import { addStockLog } from './stockLogService';
 
 export type OrderStatus = 'Placed' | 'Packed' | 'Shipped' | 'Delivered' | 'Cancelled' | 'Refunded';
@@ -71,6 +71,7 @@ export interface ManagedOrder {
   items: Array<{
     productId: string;
     productName: string;
+    variantId?: string;
     variant: string;
     qty: number;
     price: number;
@@ -189,22 +190,26 @@ export function createOnlineOrder(
   let computedSubtotal = 0;
 
   // Validate stock for all items before creating the order (do NOT deduct yet)
+  const shortages: string[] = [];
   for (const item of order.items) {
     const prod = products.find((p) => p.id === item.productId);
     if (!prod) {
       return { ok: false, error: `Product not found: ${item.productName}` };
     }
-    const variant = prod.variants.find(
-      (v) => v.label === item.variant || v.id === item.variant
-    );
-    const available = variant ? Number(variant.stock) : Number(prod.stock);
+    const variant =
+      (item.variantId && prod.variants.find((v) => v.id === item.variantId)) ||
+      prod.variants.find((v) => v.label.toLowerCase() === (item.variant || '').toLowerCase()) ||
+      prod.variants[0];
+    const available = variant ? Number(variant.stock || 0) : Number(prod.stock || 0);
     const qty = Math.max(1, Number(item.qty || 1));
     if (available < qty) {
-      return {
-        ok: false,
-        error: `Insufficient stock for ${prod.name}${variant ? ` (${variant.label})` : ''}. Available: ${available}.`,
-      };
+      shortages.push(
+        `${prod.name} (${variant?.label || item.variant || 'Standard'}) needs ${qty} but only ${available} in stock.`
+      );
     }
+  }
+  if (shortages.length > 0) {
+    return { ok: false, error: shortages.join(' ') };
   }
 
   const authoritativeItems = order.items.map((item) => {
@@ -266,11 +271,15 @@ export function acceptOnlineOrder(
     return { ok: false, error: `Order ${orderId} has already been processed (${target.orderStatus}).` };
   }
 
-  // Re-check stock for every item before deducting
+  // Reconcile batches with variant stock first, then re-check every item
+  const allBatches = getBatches();
   const products = getProducts();
+  const shortages: string[] = [];
   const deductions: Array<{
     productId: string;
+    productName: string;
     variantId: string;
+    variantLabel: string;
     sku: string;
     qty: number;
   }> = [];
@@ -278,34 +287,56 @@ export function acceptOnlineOrder(
   for (const item of target.items) {
     const prod = products.find((p) => p.id === item.productId);
     if (!prod) {
-      return { ok: false, error: `Product not found: ${item.productName}` };
+      shortages.push(`Product not found: ${item.productName}.`);
+      continue;
     }
     const variant =
-      prod.variants.find((v) => v.label === item.variant || v.id === item.variant) ||
+      (item.variantId && prod.variants.find((v) => v.id === item.variantId)) ||
+      prod.variants.find((v) => v.label.toLowerCase() === (item.variant || '').toLowerCase()) ||
       prod.variants[0];
-    const available = variant ? Number(variant.stock) : Number(prod.stock);
+    const variantAvailable = variant ? Number(variant.stock || 0) : Number(prod.stock || 0);
+    const batchAvailable = variant
+      ? allBatches
+          .filter((b) => b.productId === prod.id && b.variantId === variant.id && b.remainingQty > 0)
+          .reduce((s, b) => s + Number(b.remainingQty || 0), 0)
+      : variantAvailable;
+    const available = Math.min(variantAvailable, batchAvailable);
     const qty = Math.max(1, Number(item.qty || 1));
+    const variantLabel = variant?.label || item.variant || 'Standard';
+
     if (available < qty) {
-      return {
-        ok: false,
-        error: `Cannot accept: ${prod.name}${variant ? ` (${variant.label})` : ''} only has ${available} in stock (ordered ${qty}).`,
-      };
+      shortages.push(
+        `${prod.name} (${variantLabel}) needs ${qty} but only ${available} in stock.`
+      );
+      continue;
     }
     if (variant) {
       deductions.push({
         productId: prod.id,
+        productName: prod.name,
         variantId: variant.id,
+        variantLabel,
         sku: variant.sku,
         qty,
       });
     }
   }
 
+  if (shortages.length > 0) {
+    return {
+      ok: false,
+      error: `Cannot accept: ${shortages.join(' ')}`,
+    };
+  }
+
   // Deduct stock FIFO and write stock logs
   for (const d of deductions) {
     const res = deductStockFIFO(d.variantId, d.qty, target.id, d.productId, d.sku);
     if (res.ok === false) {
-      return { ok: false, error: res.error };
+      return {
+        ok: false,
+        error: `Cannot accept: ${d.productName} (${d.variantLabel}) needs ${d.qty} but only ${res.available ?? 0} in stock.`,
+      };
     }
     addStockLog({
       productId: d.productId,
