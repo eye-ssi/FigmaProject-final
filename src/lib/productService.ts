@@ -40,19 +40,30 @@ function migrateProduct(p: Product, index: number): ManagedProduct {
       ? Math.min(...migratedVariants.map((v) => Number(v.price || 0)))
       : p.price;
 
+  const isBaseRealImage = Boolean(
+    base?.images?.length &&
+      !base.images[0].includes('placehold.co') &&
+      !base.images[0].includes('placeholder.svg')
+  );
+  const isCurrentCustomUpload = Boolean(
+    p.images?.length &&
+      p.images[0] &&
+      (p.images[0].startsWith('data:image/') ||
+        (p.images[0].startsWith('https://') && !p.images[0].includes('placehold')))
+  );
+  const resolvedImages = (
+    isBaseRealImage && !isCurrentCustomUpload
+      ? base!.images
+      : p.images?.length
+        ? p.images
+        : base?.images || ['/products/placeholder.svg']
+  ).map((img) => (!img || img.includes('placehold.co') ? '/products/placeholder.svg' : img));
+
   return {
     ...p,
     brand: p.brand || base?.brand,
     ingredients: p.ingredients ?? base?.ingredients,
-    images: (
-      base?.images?.length &&
-      (!p.images?.length ||
-        p.images.some(
-          (img) => img.includes('placehold.co') || img.includes('placeholder.svg')
-        ))
-        ? base.images
-        : p.images || []
-    ).map((img) => (img.includes('placehold.co') ? '/products/placeholder.svg' : img)),
+    images: resolvedImages,
     price: startingPrice,
     stock: totalStock,
     hasVariants: migratedVariants.length > 1 || Boolean(p.hasVariants),
