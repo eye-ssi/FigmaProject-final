@@ -1609,7 +1609,7 @@ Aqua, Cetearyl Alcohol, Steartrimonium Chloride, Amodimethicone And Trideceth-12
     weight: '',
     stock: 10,
     hasVariants: false,
-    images: ['/products/placeholder.svg'],
+    images: ['/products/tymo-airhype-compact-hc603.jpg'],
     variants: [],
   },
   {
