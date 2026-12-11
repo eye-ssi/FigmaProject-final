@@ -46,7 +46,10 @@ function migrateProduct(p: Product, index: number): ManagedProduct {
     ingredients: p.ingredients ?? base?.ingredients,
     images: (
       base?.images?.length &&
-      (!p.images?.length || p.images.some((img) => img.includes('placehold.co')))
+      (!p.images?.length ||
+        p.images.some(
+          (img) => img.includes('placehold.co') || img.includes('placeholder.svg')
+        ))
         ? base.images
         : p.images || []
     ).map((img) => (img.includes('placehold.co') ? '/products/placeholder.svg' : img)),
