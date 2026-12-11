@@ -49,6 +49,6 @@ export function useStoreInbox() {
 export function StoreAccess({state}: {state:string}) {
   if (!state) return null;
   return <div className="rounded border bg-white p-4" role="status">{state}
-    {state.toLowerCase().includes('sign in') && <a className="underline ml-2" href="/admin-login">Sign in</a>}
+    {state.toLowerCase().includes('sign in') && <a className="underline ml-2" href="/admin">Sign in</a>}
   </div>;
 }
