@@ -10,6 +10,7 @@ import { getProducts } from '@/lib/productService';
 import { getStoreSettings } from '@/lib/storeSettings';
 import { getStockStatus } from '@/lib/inventoryService';
 import { logActivity } from '@/lib/activityService';
+import { OlapCubeExplorer } from '@/components/admin/OlapCubeExplorer';
 
 const BREAKDOWN_OPTIONS: BreakdownType[] = [
   'Date',
@@ -29,6 +30,7 @@ export function Reports() {
   const [toDate, setToDate] = useState(defaultRange.toDate);
   const [breakdownBy, setBreakdownBy] = useState<BreakdownType>('Date');
   const [exportMsg, setExportMsg] = useState('');
+  const [activeTab, setActiveTab] = useState<'summary' | 'olap'>('summary');
 
   const analytics = useMemo(
     () => computeSalesAnalytics(fromDate, toDate, breakdownBy),
@@ -119,28 +121,61 @@ export function Reports() {
               Completed sales analytics (walk-in sales, Delivered &amp; Refunded orders). A refund decided in a later period reduces Net revenue of that later period; past periods are not edited.
             </p>
           </div>
-          <div className="flex gap-2 print:hidden">
-            <button
-              onClick={handleExportCsv}
-              className="px-4 py-2 rounded-xl border border-[#EBE5DF] bg-white hover:bg-[#FAF7F2] text-xs font-semibold text-[#221C1A]"
-            >
-              Export CSV
-            </button>
-            <button
-              onClick={() => {
-                logActivity({
-                  module: 'Reports',
-                  action: `Printed ${breakdownBy} report`,
-                  result: `${fromDate} to ${toDate}`,
-                });
-                window.print();
-              }}
-              className="px-4 py-2 rounded-xl bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-semibold"
-            >
-              Print
-            </button>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <div className="inline-flex rounded-xl border border-[#EBE5DF] bg-[#FAF7F2] p-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab('summary')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'summary'
+                    ? 'bg-white text-[#221C1A] shadow-sm'
+                    : 'text-[#6B5D54] hover:text-[#221C1A]'
+                }`}
+              >
+                Sales &amp; Inventory Summary
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('olap')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'olap'
+                    ? 'bg-[#B86544] text-white shadow-sm'
+                    : 'text-[#6B5D54] hover:text-[#221C1A]'
+                }`}
+              >
+                OLAP Cube Explorer
+              </button>
+            </div>
+            {activeTab === 'summary' && (
+              <>
+                <button
+                  onClick={handleExportCsv}
+                  className="px-4 py-2 rounded-xl border border-[#EBE5DF] bg-white hover:bg-[#FAF7F2] text-xs font-semibold text-[#221C1A]"
+                >
+                  Export CSV
+                </button>
+                <button
+                  onClick={() => {
+                    logActivity({
+                      module: 'Reports',
+                      action: `Printed ${breakdownBy} report`,
+                      result: `${fromDate} to ${toDate}`,
+                    });
+                    window.print();
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-semibold"
+                >
+                  Print
+                </button>
+              </>
+            )}
           </div>
         </div>
+
+        {activeTab === 'olap' ? (
+          <OlapCubeExplorer />
+        ) : (
+          <>
 
         {exportMsg && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
@@ -369,6 +404,8 @@ export function Reports() {
             </table>
           </div>
         </div>
+          </>
+        )}
       </div>
     </AdminLayout>
   );

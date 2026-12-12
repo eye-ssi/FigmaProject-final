@@ -1,0 +1,140 @@
+{
+  "version": "1.0.0",
+  "organization": {
+    "id": "jacoh-hair",
+    "name": "JACOH HAIR (Strand & Co.)",
+    "currency": "PHP",
+    "currencySymbol": "₱",
+    "timezone": "Asia/Manila",
+    "multiOrgColumn": null
+  },
+  "fact": {
+    "sourceTable": "public.orders",
+    "lineItemsColumn": "items",
+    "viewName": "public.olap_fact_order_items",
+    "grain": "One row per order line item",
+    "dateColumn": "created_at"
+  },
+  "measures": [
+    {
+      "id": "net_revenue",
+      "label": "Net Revenue (₱)",
+      "column": "net_revenue",
+      "aggregation": "SUM",
+      "format": "currency",
+      "description": "Total revenue from delivered orders (excludes cancelled and refunded orders)."
+    },
+    {
+      "id": "gross_revenue",
+      "label": "Gross Revenue (₱)",
+      "column": "gross_revenue",
+      "aggregation": "SUM",
+      "format": "currency",
+      "description": "Total revenue from delivered and refunded orders before subtracting refunds."
+    },
+    {
+      "id": "refunded_amount",
+      "label": "Refunded Amount (₱)",
+      "column": "refunded_amount",
+      "aggregation": "SUM",
+      "format": "currency",
+      "description": "Total amount of refunded orders."
+    },
+    {
+      "id": "all_order_amount",
+      "label": "All Orders Value (₱)",
+      "column": "line_revenue",
+      "aggregation": "SUM",
+      "format": "currency",
+      "description": "Total order value across all statuses (including pending, processing, shipped, cancelled)."
+    },
+    {
+      "id": "units_sold",
+      "label": "Units Sold (Delivered)",
+      "column": "delivered_qty",
+      "aggregation": "SUM",
+      "format": "integer",
+      "description": "Total item quantity from delivered orders."
+    },
+    {
+      "id": "order_count",
+      "label": "Order Count",
+      "column": "order_id",
+      "aggregation": "COUNT_DISTINCT",
+      "format": "integer",
+      "description": "Distinct number of orders matching the current sub-cube."
+    }
+  ],
+  "hierarchies": [
+    {
+      "id": "time",
+      "label": "Time",
+      "dimView": "public.olap_dim_time",
+      "levels": [
+        { "id": "year", "label": "Year", "column": "year" },
+        { "id": "quarter", "label": "Quarter", "column": "quarter" },
+        { "id": "month", "label": "Month", "column": "month" },
+        { "id": "day", "label": "Day", "column": "day" }
+      ]
+    },
+    {
+      "id": "product",
+      "label": "Product",
+      "dimView": "public.olap_dim_product",
+      "levels": [
+        { "id": "category", "label": "Category", "column": "category" },
+        { "id": "brand", "label": "Brand", "column": "brand" },
+        { "id": "product_name", "label": "Product", "column": "product_name" }
+      ]
+    },
+    {
+      "id": "channel",
+      "label": "Channel",
+      "dimView": "public.olap_dim_channel",
+      "levels": [
+        { "id": "channel", "label": "Channel", "column": "channel" },
+        { "id": "courier", "label": "Courier", "column": "courier" }
+      ]
+    },
+    {
+      "id": "customer",
+      "label": "Customer",
+      "dimView": "public.olap_dim_customer",
+      "levels": [
+        { "id": "city", "label": "City", "column": "city" },
+        { "id": "customer_name", "label": "Customer", "column": "customer_name" }
+      ]
+    },
+    {
+      "id": "status",
+      "label": "Status",
+      "dimView": "public.olap_dim_status",
+      "levels": [
+        { "id": "canonical_status", "label": "Canonical Status", "column": "canonical_status" },
+        { "id": "order_status", "label": "Order Status", "column": "order_status" }
+      ]
+    },
+    {
+      "id": "payment",
+      "label": "Payment",
+      "dimView": "public.olap_dim_payment",
+      "levels": [
+        { "id": "payment_method", "label": "Payment Method", "column": "payment_method" }
+      ]
+    }
+  ],
+  "missingFields": [
+    {
+      "field": "discount",
+      "reason": "No discount column exists on public.orders or orders.items; not fabricated."
+    },
+    {
+      "field": "store_branch",
+      "reason": "Single-store setup (JACOH HAIR / Strand & Co.); no branch_id or store_id column exists on public.orders."
+    },
+    {
+      "field": "brand_column",
+      "reason": "No dedicated brand column on public.products; derived deterministically from product name prefix in olap_dim_product."
+    }
+  ]
+}
