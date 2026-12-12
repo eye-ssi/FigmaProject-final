@@ -10,6 +10,8 @@ import { ScrollToTop } from '@/components/ScrollToTop';
 // Customer-facing pages
 const UserLogin = lazy(() => import('@/pages/UserLogin').then(module => ({ default: module.UserLogin })));
 const UserRegister = lazy(() => import('@/pages/UserRegister').then(module => ({ default: module.UserRegister })));
+const ResetPassword = lazy(() => import('@/pages/ResetPassword').then(module => ({ default: module.ResetPassword })));
+const SecurityQuestionsSetup = lazy(() => import('@/pages/SecurityQuestionsSetup').then(module => ({ default: module.SecurityQuestionsSetup })));
 const ShopHome = lazy(() => import('@/pages/ShopHome').then(module => ({ default: module.ShopHome })));
 const LandingPage = lazy(() => import('@/pages/LandingPage').then(module => ({ default: module.LandingPage })));
 const ProductDetails = lazy(() => import('@/pages/ProductDetails').then(module => ({ default: module.ProductDetails })));
@@ -139,6 +141,16 @@ function PageContent() {
           <Route path="/shop" element={<ShopHome />} />
           <Route path="/login" element={<UserLogin />} />
           <Route path="/register" element={<UserRegister />} />
+          <Route path="/forgot-password" element={<ResetPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route
+            path="/setup-security-questions"
+            element={
+              <ProtectedRoute>
+                <SecurityQuestionsSetup />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/product/:id" element={<ProductDetails />} />
           <Route
             path="/cart"

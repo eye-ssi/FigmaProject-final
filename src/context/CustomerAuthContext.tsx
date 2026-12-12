@@ -12,7 +12,7 @@ export type CustomerUser = {
 
 type CustomerAuthContextType = {
   customer: CustomerUser | null;
-  login: (email: string, password: string) => boolean;
+  login: (email: string, password: string, bypassPasswordCheck?: boolean) => boolean;
   logout: () => void;
   register: (name: string, email: string, password: string, phone: string) => boolean;
   isAuthenticated: boolean;
@@ -52,14 +52,13 @@ const loadCustomers = (): CustomerUser[] => {
     const stored = localStorage.getItem(CUSTOMERS_KEY);
     if (stored) {
       const parsed: CustomerUser[] = JSON.parse(stored);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch {
-    // fall through to seed
+    // fall through to empty list
   }
-  // Seed demo customers if storage is empty or corrupt
-  localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(DEMO_CUSTOMERS));
-  return DEMO_CUSTOMERS;
+  localStorage.setItem(CUSTOMERS_KEY, JSON.stringify([]));
+  return [];
 };
 
 const saveCustomers = (customers: CustomerUser[]): void => {
@@ -105,9 +104,11 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, []);
 
-  const login = (email: string, password: string): boolean => {
+  const login = (email: string, password: string, bypassPasswordCheck = false): boolean => {
     const found = customers.find(
-      (c) => c.email === email.trim().toLowerCase() && c.password === password
+      (c) =>
+        c.email === email.trim().toLowerCase() &&
+        (bypassPasswordCheck || c.password === password)
     );
     if (!found) return false;
 

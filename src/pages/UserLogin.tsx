@@ -1,9 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import { useCustomerAuth } from "@/context/CustomerAuthContext";
 import { useAuth } from "@/context/AuthContext";
 import { JacohLogo } from "@/components/JacohLogo";
+import {
+  checkServerLoginLock,
+  hasSecurityQuestions,
+  recordServerLoginFailure,
+  resetServerLoginAttempts,
+  verifyPasswordOverride,
+} from "@/lib/authSecurityService";
+
+function formatRemaining(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  if (mins > 0) return `${mins}m ${secs}s`;
+  return `${secs}s`;
+}
 
 export default function UserLogin() {
   const [email, setEmail] = useState("");
@@ -11,28 +25,84 @@ export default function UserLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showForgotModal, setShowForgotModal] = useState(false);
 
   const { login: customerLogin, logout: customerLogout } = useCustomerAuth();
   const { login: adminLogin, logout: adminLogout } = useAuth();
   const navigate = useNavigate();
+
+  // Close modal with Esc key
+  useEffect(() => {
+    if (!showForgotModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowForgotModal(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showForgotModal]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const isPortalUser = adminLogin(email, password);
-      if (isPortalUser) {
-        customerLogout();
-        navigate("/admin/dashboard", { replace: true });
+      const normalizedEmail = email.trim().toLowerCase();
+
+      // 1. Check server-side 5-minute temporary block first
+      const lockStatus = await checkServerLoginLock(normalizedEmail);
+      if (lockStatus.is_locked) {
+        setError(
+          `Too many failed attempts. Sign-in is temporarily blocked for 5 minutes (try again in ${formatRemaining(
+            lockStatus.remaining_seconds
+          )}).`
+        );
+        setShowForgotModal(true);
         return;
       }
 
-      const isCustomer = customerLogin(email, password);
+      // 2. Check if this email has a server-side hashed password override from a password reset
+      const overrideCheck = await verifyPasswordOverride(normalizedEmail, password);
+
+      let isPortalUser = false;
+      let isCustomer = false;
+
+      if (overrideCheck.hasOverride) {
+        if (overrideCheck.valid) {
+          isPortalUser = adminLogin(normalizedEmail, password, true);
+          if (!isPortalUser) {
+            isCustomer = customerLogin(normalizedEmail, password, true);
+          }
+        }
+      } else {
+        isPortalUser = adminLogin(normalizedEmail, password);
+        if (!isPortalUser) {
+          isCustomer = customerLogin(normalizedEmail, password);
+        }
+      }
+
+      if (isPortalUser) {
+        await resetServerLoginAttempts(normalizedEmail);
+        customerLogout();
+        const hasQuestions = await hasSecurityQuestions(normalizedEmail);
+        navigate(hasQuestions ? "/admin/dashboard" : "/setup-security-questions", {
+          replace: true,
+        });
+        return;
+      }
+
       if (isCustomer) {
+        await resetServerLoginAttempts(normalizedEmail);
         adminLogout();
         navigate("/shop", { replace: true });
         return;
+      }
+
+      // 3. Record failed attempt on the server
+      const failStatus = await recordServerLoginFailure(normalizedEmail);
+      if (failStatus.show_forgot_modal || failStatus.failed_count >= 5) {
+        setShowForgotModal(true);
       }
 
       throw new Error("Invalid email or password. Please try again.");
@@ -41,6 +111,14 @@ export default function UserLogin() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoToReset = () => {
+    setShowForgotModal(false);
+    const trimmed = email.trim();
+    navigate(
+      trimmed ? `/reset-password?email=${encodeURIComponent(trimmed)}` : "/reset-password"
+    );
   };
 
   return (
@@ -124,6 +202,51 @@ export default function UserLogin() {
           </p>
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      {showForgotModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="forgot-password-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6"
+          onClick={() => setShowForgotModal(false)}
+        >
+          <div
+            className="w-full max-w-sm bg-white rounded-2xl border border-[#EBE5DF] shadow-xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1.5">
+              <h2
+                id="forgot-password-title"
+                className="text-lg font-serif font-bold text-[#221C1A]"
+              >
+                Forgot your password?
+              </h2>
+              <p className="text-xs text-[#6B5D54] leading-relaxed">
+                You&apos;ve entered the wrong password 5 times. Would you like to reset it?
+              </p>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(false)}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#EBE5DF] bg-white hover:bg-[#FAF7F2] text-xs font-semibold text-[#221C1A] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleGoToReset}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                Reset Password
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

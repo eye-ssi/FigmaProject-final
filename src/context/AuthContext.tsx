@@ -14,7 +14,7 @@ export type AdminUser = {
 
 type AuthContextType = {
   user: AdminUser | null;
-  login: (email: string, password: string) => boolean;
+  login: (email: string, password: string, bypassPasswordCheck?: boolean) => boolean;
   logout: () => void;
   isAuthenticated: boolean;
 };
@@ -57,7 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const login = (email: string, password: string): boolean => {
+  const login = (email: string, password: string, bypassPasswordCheck = false): boolean => {
     const normalizedEmail = email.trim().toLowerCase();
 
     // Check portal users (Owner & Staff) from usersService
@@ -65,7 +65,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const portalMatch = portalUsers.find(
       (u) =>
         u.email.trim().toLowerCase() === normalizedEmail &&
-        u.password === password
+        (bypassPasswordCheck || u.password === password)
     );
 
     if (portalMatch) {
