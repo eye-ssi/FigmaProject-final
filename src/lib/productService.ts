@@ -138,8 +138,10 @@ function mapSupabaseRowToProduct(row: any, index: number): ManagedProduct {
     variants: rawVariants,
   };
   const migrated = migrateProduct(product, index);
+  const rawStatus = String(row.status || 'active').trim().toLowerCase();
   return {
     ...migrated,
+    status: rawStatus === 'inactive' ? 'Inactive' : 'Active',
     createdAt: row.created_at || migrated.createdAt,
   };
 }
@@ -154,7 +156,7 @@ export async function syncProductsFromSupabase(): Promise<ManagedProduct[]> {
     try {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, description, category, price, sku, weight, images, stock, has_variants, variants, created_at')
+        .select('id, name, description, category, price, sku, weight, images, stock, has_variants, variants, created_at, status')
         .order('created_at', { ascending: false });
 
       if (error || !Array.isArray(data)) {
@@ -227,6 +229,7 @@ export function saveProduct(product: ManagedProduct): ManagedProduct[] {
           stock: normalized.stock,
           has_variants: normalized.hasVariants,
           variants: normalized.variants,
+          status: normalized.status === 'Inactive' ? 'inactive' : 'active',
           created_at: normalized.createdAt,
         },
         { onConflict: 'id' }
@@ -262,6 +265,15 @@ export function deleteOrDeactivateProduct(id: string): {
       p.id === id ? { ...p, status: 'Inactive' as const } : p
     );
     saveAllProducts(updated);
+    if (supabase) {
+      void supabase
+        .from('products')
+        .update({ status: 'inactive' })
+        .eq('id', id)
+        .then(({ error }) => {
+          if (error) console.warn('[productService] Supabase deactivate failed:', error.message);
+        });
+    }
     return { products: updated, action: 'deactivated' };
   }
 

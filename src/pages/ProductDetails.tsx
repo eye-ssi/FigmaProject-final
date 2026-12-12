@@ -24,7 +24,7 @@ export function ProductDetails() {
   }, []);
 
   const product = useMemo(() => {
-    return getProducts().find((p) => p.id === id);
+    return getProducts().find((p) => p.id === id && p.status !== 'Inactive');
   }, [id, stockTick]);
 
   const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(() => {

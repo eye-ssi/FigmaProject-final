@@ -119,6 +119,7 @@ export function ShopHome() {
 
   const filteredProducts = useMemo(() => {
     const list = getProducts().filter((product) => {
+      if (product.status === 'Inactive') return false;
       const matchCategory = activeTab === 'All' || product.category === activeTab;
       const matchQuery =
         !queryParam ||
