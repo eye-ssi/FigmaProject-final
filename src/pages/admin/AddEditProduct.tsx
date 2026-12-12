@@ -16,7 +16,7 @@ const CATEGORIES = [
   'Conditioner',
   'Hair Oils',
   'Styling Products',
-  'Accessories',
+  'Tools',
 ];
 
 export function AddEditProduct() {
