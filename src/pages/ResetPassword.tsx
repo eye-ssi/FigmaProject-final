@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { JacohLogo } from "@/components/JacohLogo";
+import { AuthCardSkeleton } from "@/components/Skeleton";
 import {
   SECURITY_QUESTIONS,
   completeSecurityPasswordReset,
@@ -183,7 +185,9 @@ export default function ResetPassword() {
             </div>
           )}
 
-          {step === "email" && (
+          {loading && step === "email" && initialEmail ? (
+            <AuthCardSkeleton rows={3} />
+          ) : step === "email" && (
             <form onSubmit={handleEmailSubmit} className="space-y-4">
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">
@@ -202,8 +206,9 @@ export default function ResetPassword() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all disabled:opacity-50"
+                className="w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
               >
+                {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {loading ? "Loading..." : "Continue"}
               </button>
             </form>
@@ -241,8 +246,9 @@ export default function ResetPassword() {
               <button
                 type="submit"
                 disabled={loading || isLocked}
-                className="w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all disabled:opacity-50"
+                className="w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
               >
+                {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {loading ? "Verifying..." : "Verify Answers"}
               </button>
             </form>
@@ -293,8 +299,9 @@ export default function ResetPassword() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all disabled:opacity-50"
+                className="w-full py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
               >
+                {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {loading ? "Updating..." : "Save New Password"}
               </button>
             </form>

@@ -28,6 +28,7 @@ import {
 } from '@/lib/olapService';
 import { downloadCsv } from '@/lib/analyticsService';
 import { logActivity } from '@/lib/activityService';
+import { OlapCubeSkeleton, Skeleton } from '@/components/Skeleton';
 
 interface DrillCrumb {
   dimension: string;
@@ -593,7 +594,9 @@ export function OlapCubeExplorer() {
         {/* Values for active Dice dimension */}
         <div className="flex flex-wrap gap-2 pt-1 max-h-36 overflow-y-auto">
           {loadingMeta ? (
-            <span className="text-xs text-stone-400">Loading dimension values...</span>
+            Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-7 w-20 rounded-lg" />
+            ))
           ) : (metadata?.dimension_values?.[activeDiceTab] || []).length === 0 ? (
             <span className="text-xs text-stone-400">No values available for this dimension.</span>
           ) : (
@@ -695,49 +698,58 @@ export function OlapCubeExplorer() {
 
       {/* KPI CARDS */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
-          <p className="text-[10px] font-bold uppercase text-stone-400">Net Revenue</p>
-          <p className="text-lg font-bold text-[#221C1A] mt-1">
-            {formatMeasureValue(cube?.kpis?.net_revenue || 0, 'currency')}
-          </p>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
-          <p className="text-[10px] font-bold uppercase text-stone-400">Gross Revenue</p>
-          <p className="text-lg font-bold text-emerald-700 mt-1">
-            {formatMeasureValue(cube?.kpis?.gross_revenue || 0, 'currency')}
-          </p>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
-          <p className="text-[10px] font-bold uppercase text-stone-400">Refunded</p>
-          <p className="text-lg font-bold text-amber-700 mt-1">
-            {formatMeasureValue(cube?.kpis?.refunded_amount || 0, 'currency')}
-          </p>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
-          <p className="text-[10px] font-bold uppercase text-stone-400">Delivered Orders</p>
-          <p className="text-lg font-bold text-[#221C1A] mt-1">
-            {(cube?.kpis?.completed_orders || 0).toLocaleString('en-PH')}
-          </p>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
-          <p className="text-[10px] font-bold uppercase text-stone-400">Units Sold</p>
-          <p className="text-lg font-bold text-[#B86544] mt-1">
-            {(cube?.kpis?.units_sold || 0).toLocaleString('en-PH')}
-          </p>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
-          <p className="text-[10px] font-bold uppercase text-stone-400">Avg Order Value</p>
-          <p className="text-lg font-bold text-[#221C1A] mt-1">
-            {formatMeasureValue(cube?.kpis?.avg_order_value || 0, 'currency')}
-          </p>
-        </div>
+        {loadingCube ? (
+          Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="bg-white rounded-2xl border border-[#EBE5DF] p-4 space-y-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-6 w-24" />
+            </div>
+          ))
+        ) : (
+          <>
+            <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+              <p className="text-[10px] font-bold uppercase text-stone-400">Net Revenue</p>
+              <p className="text-lg font-bold text-[#221C1A] mt-1">
+                {formatMeasureValue(cube?.kpis?.net_revenue || 0, 'currency')}
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+              <p className="text-[10px] font-bold uppercase text-stone-400">Gross Revenue</p>
+              <p className="text-lg font-bold text-emerald-700 mt-1">
+                {formatMeasureValue(cube?.kpis?.gross_revenue || 0, 'currency')}
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+              <p className="text-[10px] font-bold uppercase text-stone-400">Refunded</p>
+              <p className="text-lg font-bold text-amber-700 mt-1">
+                {formatMeasureValue(cube?.kpis?.refunded_amount || 0, 'currency')}
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+              <p className="text-[10px] font-bold uppercase text-stone-400">Delivered Orders</p>
+              <p className="text-lg font-bold text-[#221C1A] mt-1">
+                {(cube?.kpis?.completed_orders || 0).toLocaleString('en-PH')}
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+              <p className="text-[10px] font-bold uppercase text-stone-400">Units Sold</p>
+              <p className="text-lg font-bold text-[#B86544] mt-1">
+                {(cube?.kpis?.units_sold || 0).toLocaleString('en-PH')}
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl border border-[#EBE5DF] p-4">
+              <p className="text-[10px] font-bold uppercase text-stone-400">Avg Order Value</p>
+              <p className="text-lg font-bold text-[#221C1A] mt-1">
+                {formatMeasureValue(cube?.kpis?.avg_order_value || 0, 'currency')}
+              </p>
+            </div>
+          </>
+        )}
       </div>
 
       {/* LOADING OR EMPTY STATE */}
       {loadingCube ? (
-        <div className="bg-white rounded-2xl border border-[#EBE5DF] p-12 text-center text-xs text-stone-500">
-          Querying SQL ROLAP cube...
-        </div>
+        <OlapCubeSkeleton />
       ) : !cube || rowTotals.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#EBE5DF] p-12 text-center space-y-2">
           <p className="text-sm font-bold text-[#221C1A]">No facts in this sub-cube</p>

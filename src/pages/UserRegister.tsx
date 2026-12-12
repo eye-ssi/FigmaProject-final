@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useCustomerAuth } from "@/context/CustomerAuthContext";
 import { JacohLogo } from "@/components/JacohLogo";
@@ -293,8 +294,9 @@ export default function UserRegister() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full sm:w-2/3 py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all disabled:opacity-50"
+                  className="w-full sm:w-2/3 py-3 bg-[#B86544] hover:bg-[#a05537] text-white text-xs font-bold rounded-xl shadow-sm transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
                 >
+                  {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {loading ? "Creating Account..." : "Create Account"}
                 </button>
               </div>

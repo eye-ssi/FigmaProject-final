@@ -125,12 +125,16 @@ function PageContent() {
   const { pathname } = useLocation();
   return (
     <Suspense key={pathname} fallback={
-      <div role="status" className="page-skeleton mx-auto max-w-5xl space-y-5 p-8">
-        <span className="sr-only">Loading page</span>
-        <div aria-hidden="true" className="h-8 w-1/3 rounded bg-stone-200" />
-        <div aria-hidden="true" className="h-4 w-2/3 rounded bg-stone-200" />
-        <div aria-hidden="true" className="grid grid-cols-2 gap-5 md:grid-cols-3">
-          {[0, 1, 2].map(i => <div key={i} className="h-40 rounded-xl bg-stone-200" />)}
+      <div role="status" className="min-h-screen bg-[#FAF7F2] px-4 py-10">
+        <div className="mx-auto max-w-5xl space-y-5 animate-pulse">
+          <span className="sr-only">Loading page</span>
+          <div aria-hidden="true" className="h-8 w-1/3 rounded-xl bg-[#EFE9E1]" />
+          <div aria-hidden="true" className="h-4 w-2/3 rounded-xl bg-[#EFE9E1]" />
+          <div aria-hidden="true" className="grid grid-cols-2 gap-5 md:grid-cols-4 pt-2">
+            {[0, 1, 2, 3].map(i => (
+              <div key={i} className="h-44 rounded-2xl bg-[#EFE9E1]" />
+            ))}
+          </div>
         </div>
       </div>
     }>
