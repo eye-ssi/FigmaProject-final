@@ -17,7 +17,8 @@ export function Navbar({ minimal }: { minimal?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const isMinimal =
-    minimal ?? ['/login', '/register'].includes(location.pathname);
+    minimal ?? ['/login', '/register', '/forgot-password', '/reset-password'].includes(location.pathname);
+  const isLanding = location.pathname === '/';
 
   const brandsContainerRef = useRef<HTMLDivElement>(null);
   const brandsButtonRef = useRef<HTMLButtonElement>(null);
@@ -103,7 +104,7 @@ export function Navbar({ minimal }: { minimal?: boolean }) {
           </Link>
 
           {/* Center: Navigation Links (Shop & Brands only) */}
-          {!isMinimal && (
+          {!isMinimal && !isLanding && (
             <nav className="hidden md:flex items-center space-x-8">
               <Link
                 to="/shop"
@@ -179,34 +180,38 @@ export function Navbar({ minimal }: { minimal?: boolean }) {
           {/* Right: Actions (Search, Cart Bag, Account Profile) */}
           {!isMinimal && (
             <div className="flex items-center space-x-4">
-              {/* Search Trigger */}
-              <button
-                onClick={() => setSearchOpen(!searchOpen)}
-                className="p-2 text-[#221C1A]/70 hover:text-[#B86544] transition-colors"
-                title="Search products"
-                aria-label="Search"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </button>
+              {!isLanding && (
+                <>
+                  {/* Search Trigger */}
+                  <button
+                    onClick={() => setSearchOpen(!searchOpen)}
+                    className="p-2 text-[#221C1A]/70 hover:text-[#B86544] transition-colors"
+                    title="Search products"
+                    aria-label="Search"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </button>
 
-              {/* Shopping Bag */}
-              <Link
-                to="/cart"
-                className="relative p-2 text-[#221C1A]/70 hover:text-[#B86544] transition-colors"
-                title="Shopping Bag"
-                aria-label="Cart"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                </svg>
-                {totalItems > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-[#B86544] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                    {totalItems}
-                  </span>
-                )}
-              </Link>
+                  {/* Shopping Bag */}
+                  <Link
+                    to="/cart"
+                    className="relative p-2 text-[#221C1A]/70 hover:text-[#B86544] transition-colors"
+                    title="Shopping Bag"
+                    aria-label="Cart"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                    </svg>
+                    {totalItems > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 bg-[#B86544] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                        {totalItems}
+                      </span>
+                    )}
+                  </Link>
+                </>
+              )}
 
               {/* Customer Account */}
               {isAuthenticated && customer ? (
@@ -245,19 +250,21 @@ export function Navbar({ minimal }: { minimal?: boolean }) {
               )}
 
               {/* Mobile Menu Button */}
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="md:hidden p-2 text-[#221C1A]"
-                aria-label="Menu"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  {mobileMenuOpen ? (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                  ) : (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-                  )}
-                </svg>
-              </button>
+              {!isLanding && (
+                <button
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  className="md:hidden p-2 text-[#221C1A]"
+                  aria-label="Menu"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    {mobileMenuOpen ? (
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                    ) : (
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+                    )}
+                  </svg>
+                </button>
+              )}
             </div>
           )}
         </div>
