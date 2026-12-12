@@ -1,5 +1,6 @@
 import { mockProducts, mockOrders, Product, ProductVariant } from './mockData';
 import { logActivity } from './activityService';
+import { supabase } from './supabase';
 
 export interface ManagedVariant extends ProductVariant {
   sku: string;
@@ -151,6 +152,33 @@ export function saveProduct(product: ManagedProduct): ManagedProduct[] {
     : [normalized, ...products];
 
   saveAllProducts(updated);
+
+  // Sync to Supabase public.products in background so database stays up to date
+  if (supabase) {
+    void supabase
+      .from('products')
+      .upsert(
+        {
+          id: normalized.id,
+          name: normalized.name,
+          description: normalized.description || '',
+          category: normalized.category,
+          price: normalized.price,
+          sku: normalized.sku,
+          weight: normalized.weight || 'Standard',
+          images: normalized.images,
+          stock: normalized.stock,
+          has_variants: normalized.hasVariants,
+          variants: normalized.variants,
+          created_at: normalized.createdAt,
+        },
+        { onConflict: 'id' }
+      )
+      .then(({ error }) => {
+        if (error) console.warn('[productService] Supabase upsert failed:', error.message);
+      });
+  }
+
   logActivity({
     module: 'Product',
     action: `${exists ? 'Edited' : 'Added'} product ${normalized.name}`,
