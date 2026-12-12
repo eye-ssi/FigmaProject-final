@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import { Bell, AlertTriangle, AlertCircle } from 'lucide-react';
 import { AdminSidebar } from './AdminSidebar';
 import { useAuth } from '@/context/AuthContext';
 import { getProducts } from '@/lib/productService';
@@ -194,25 +194,31 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                   <p className="text-xs text-stone-400 py-2">All variants are in stock.</p>
                 ) : (
                   <div className="max-h-64 overflow-y-auto divide-y divide-stone-100">
-                    {alerts.map((a) => (
-                      <div key={a.id} className="py-2 text-xs flex justify-between gap-2">
-                        <div>
-                          <p className="font-semibold text-[#221C1A]">{a.productName}</p>
-                          <p className="text-[11px] text-stone-500">
-                            {a.variantLabel} · {a.supplierName}
-                          </p>
+                    {alerts.map((a) => {
+                      const isOutOfStock = a.remainingQty === 0;
+                      return (
+                        <div key={a.id} className="py-2.5 text-xs flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#221C1A]">{a.productName}</p>
+                            <p className="text-[11px] text-stone-500">
+                              {a.variantLabel} · {a.supplierName}
+                            </p>
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                              isOutOfStock ? 'text-red-600' : 'text-amber-600'
+                            }`}
+                          >
+                            {isOutOfStock ? (
+                              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+                            )}
+                            <span>{isOutOfStock ? 'Out of stock' : `${a.remainingQty} left`}</span>
+                          </span>
                         </div>
-                        <span
-                          className={`self-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            a.remainingQty === 0
-                              ? 'bg-red-100 text-red-700'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {a.remainingQty === 0 ? 'Out of Stock' : `${a.remainingQty} left`}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
