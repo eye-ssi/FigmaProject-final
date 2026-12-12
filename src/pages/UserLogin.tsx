@@ -7,7 +7,6 @@ import { useAuth } from "@/context/AuthContext";
 import { JacohLogo } from "@/components/JacohLogo";
 import {
   checkServerLoginLock,
-  hasSecurityQuestions,
   recordServerLoginFailure,
   resetServerLoginAttempts,
   verifyPasswordOverride,
@@ -86,10 +85,7 @@ export default function UserLogin() {
       if (isPortalUser) {
         await resetServerLoginAttempts(normalizedEmail);
         customerLogout();
-        const hasQuestions = await hasSecurityQuestions(normalizedEmail);
-        navigate(hasQuestions ? "/admin/dashboard" : "/setup-security-questions", {
-          replace: true,
-        });
+        navigate("/admin/dashboard", { replace: true });
         return;
       }
 
