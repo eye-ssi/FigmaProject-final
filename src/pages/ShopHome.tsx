@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { Product, ProductVariant } from '@/lib/mockData';
@@ -30,6 +30,8 @@ export function ShopHome() {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [productsTick, setProductsTick] = useState(0);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const prevFilterKeyRef = useRef<string | null>(null);
 
   const { addToCart, items: cartItems } = useCart();
 
@@ -56,6 +58,20 @@ export function ShopHome() {
   useEffect(() => {
     setSortBy(sortParam);
   }, [sortParam]);
+
+  // Smooth blur-out / blur-in when changing category, sort, or brand
+  useEffect(() => {
+    const key = `${activeTab}|${sortBy}|${brandParam}`;
+    if (prevFilterKeyRef.current === null) {
+      prevFilterKeyRef.current = key;
+      return;
+    }
+    if (prevFilterKeyRef.current === key) return;
+    prevFilterKeyRef.current = key;
+    setIsTransitioning(true);
+    const timer = window.setTimeout(() => setIsTransitioning(false), 150);
+    return () => window.clearTimeout(timer);
+  }, [activeTab, sortBy, brandParam]);
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
@@ -307,7 +323,11 @@ export function ShopHome() {
       </div>
 
       {/* ─── Product Cards Grid (matching screenshots 2, 3, 4) ─── */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+      <main
+        className={`flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 transition-all duration-200 ease-out ${
+          isTransitioning ? 'opacity-30 blur-[4px] scale-[0.995]' : 'opacity-100 blur-0 scale-100'
+        }`}
+      >
         {filteredProducts.length === 0 ? (
           <div className="text-center py-24 bg-white rounded-2xl border border-[#EBE5DF] p-8">
             <h3 className="mt-3 text-lg font-bold text-[#221C1A]">No products found</h3>
