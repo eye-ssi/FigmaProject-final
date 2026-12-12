@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   getProducts,
   deleteOrDeactivateProduct,
+  syncProductsFromSupabase,
   ManagedProduct,
 } from "@/lib/productService";
 
@@ -35,6 +36,7 @@ export default function ProductManagement() {
 
   useEffect(() => {
     const refresh = () => setProducts(getProducts());
+    void syncProductsFromSupabase().then(refresh);
     const interval = setInterval(refresh, 5000);
     window.addEventListener("storage", refresh);
     return () => {

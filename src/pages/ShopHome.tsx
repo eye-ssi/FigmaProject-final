@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { Product, ProductVariant } from '@/lib/mockData';
-import { getProducts } from '@/lib/productService';
+import { getProducts, syncProductsFromSupabase } from '@/lib/productService';
 import { useCart } from '@/context/CartContext';
 import { JacohLogo } from '@/components/JacohLogo';
 import { getBrandBySlug } from '@/lib/brands';
@@ -35,9 +35,10 @@ export function ShopHome() {
 
   const { addToCart, items: cartItems } = useCart();
 
-  // Auto-refresh product stock every 5s and on cross-tab storage changes
+  // Fetch live products from Supabase on mount, auto-refresh every 5s and on storage changes
   useEffect(() => {
     const refresh = () => setProductsTick((t) => t + 1);
+    void syncProductsFromSupabase().then(refresh);
     const interval = setInterval(refresh, 5000);
     window.addEventListener('storage', refresh);
     return () => {

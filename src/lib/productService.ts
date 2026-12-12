@@ -15,6 +15,7 @@ export interface ManagedProduct extends Omit<Product, 'variants'> {
 }
 
 const STORAGE_KEY = 'strand_products';
+const SYNCED_FLAG_KEY = 'strand_products_synced_supabase';
 
 function migrateProduct(p: Product, index: number): ManagedProduct {
   const base = mockProducts.find((m) => m.id === p.id);
@@ -106,20 +107,76 @@ export function getProducts(): ManagedProduct[] {
     if (needsRestock) {
       localStorage.setItem(RESTOCK_KEY, new Date().toISOString());
     }
-    const existingIds = new Set(restockedParsed.map((p) => p.id));
-    const missing = mockProducts
-      .filter((p) => !existingIds.has(p.id))
-      .map((p, i) => migrateProduct(p, restockedParsed.length + i));
-    const merged = missing.length > 0 ? [...restockedParsed, ...missing] : restockedParsed;
-    const finalList = merged.map((p, i) => migrateProduct(p, i));
+    const finalList = restockedParsed.map((p, i) => migrateProduct(p, i));
     const serialized = JSON.stringify(finalList);
-    if (missing.length > 0 || serialized !== raw) {
+    if (serialized !== raw) {
       localStorage.setItem(STORAGE_KEY, serialized);
     }
     return finalList;
   } catch {
     return mockProducts.map((p, i) => migrateProduct(p, i));
   }
+}
+
+function mapSupabaseRowToProduct(row: any, index: number): ManagedProduct {
+  const base = mockProducts.find((m) => m.id === row.id);
+  const rawVariants = Array.isArray(row.variants) ? row.variants : [];
+  const rawImages = Array.isArray(row.images) ? row.images : [];
+  const product: Product = {
+    id: String(row.id),
+    name: String(row.name || ''),
+    brand: row.brand || base?.brand,
+    description: String(row.description || ''),
+    ingredients: row.ingredients ?? base?.ingredients,
+    category: (row.category || 'Shampoo') as Product['category'],
+    price: Number(row.price || 0),
+    sku: String(row.sku || ''),
+    weight: String(row.weight || 'Standard'),
+    images: rawImages,
+    stock: Number(row.stock || 0),
+    hasVariants: Boolean(row.has_variants),
+    variants: rawVariants,
+  };
+  const migrated = migrateProduct(product, index);
+  return {
+    ...migrated,
+    createdAt: row.created_at || migrated.createdAt,
+  };
+}
+
+let inFlightSync: Promise<ManagedProduct[]> | null = null;
+
+export async function syncProductsFromSupabase(): Promise<ManagedProduct[]> {
+  if (!supabase) return getProducts();
+  if (inFlightSync) return inFlightSync;
+
+  inFlightSync = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, name, description, category, price, sku, weight, images, stock, has_variants, variants, created_at')
+        .order('created_at', { ascending: false });
+
+      if (error || !Array.isArray(data)) {
+        if (error) console.warn('[productService] Supabase fetch failed:', error.message);
+        return getProducts();
+      }
+
+      const mapped = data.map((row, idx) => mapSupabaseRowToProduct(row, idx));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(mapped));
+      localStorage.setItem(SYNCED_FLAG_KEY, String(Date.now()));
+      window.dispatchEvent(new Event('storage'));
+      return mapped;
+    } finally {
+      inFlightSync = null;
+    }
+  })();
+
+  return inFlightSync;
+}
+
+export function hasSyncedProducts(): boolean {
+  return Boolean(localStorage.getItem(SYNCED_FLAG_KEY));
 }
 
 export function getProductById(id: string): ManagedProduct | undefined {
@@ -210,6 +267,15 @@ export function deleteOrDeactivateProduct(id: string): {
 
   const updated = products.filter((p) => p.id !== id);
   saveAllProducts(updated);
+  if (supabase) {
+    void supabase
+      .from('products')
+      .delete()
+      .eq('id', id)
+      .then(({ error }) => {
+        if (error) console.warn('[productService] Supabase delete failed:', error.message);
+      });
+  }
   return { products: updated, action: 'deleted' };
 }
 

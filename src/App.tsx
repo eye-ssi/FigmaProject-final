@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
@@ -6,6 +6,7 @@ import { CustomerAuthProvider } from '@/context/CustomerAuthContext';
 import { ProtectedRoute } from '@/components/admin/ProtectedRoute';
 import { CustomerProtectedRoute } from '@/components/CustomerProtectedRoute';
 import { ScrollToTop } from '@/components/ScrollToTop';
+import { syncProductsFromSupabase } from '@/lib/productService';
 
 // Customer-facing pages
 const UserLogin = lazy(() => import('@/pages/UserLogin').then(module => ({ default: module.UserLogin })));
@@ -189,6 +190,10 @@ function PageContent() {
 }
 
 export default function App() {
+  useEffect(() => {
+    void syncProductsFromSupabase();
+  }, []);
+
   return (
     <BrowserRouter>
       <ScrollToTop />
